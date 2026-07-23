@@ -34,6 +34,7 @@ import {
 } from "@/lib/catalog";
 import { whatsappDirectUrl, whatsappUrl } from "@/lib/whatsapp";
 import { shouldUseUnoptimizedImage } from "@/lib/image";
+import { normalizeSearchQuery } from "@/lib/text";
 import type { Product, ProductCategory } from "@/types/product";
 import type { HomeBannerSettings } from "@/types/site-settings";
 
@@ -100,7 +101,7 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
 
   const visibleProducts = useMemo(() => {
     const selectedRange = priceRanges.find((range) => range.value === priceRange) || priceRanges[0];
-    const normalizedSearch = search.trim().toLowerCase();
+    const normalizedSearch = normalizeSearchQuery(search);
 
     return products.filter((product) => {
       const matchesCategory = filter === "todos" || product.category === filter;

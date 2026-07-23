@@ -1,10 +1,10 @@
 import { defaultBannerSlides, defaultHomeBannerSettings } from "@/data/banner";
+import { isSupabaseRestConfigured, supabaseRestFetch } from "@/lib/supabase-rest";
 import type { HomeBannerSettings, HomeBannerSlide } from "@/types/site-settings";
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const tableName = "site_settings";
 const bannerKey = "home_banner";
+const preferHeader = "return=representation,resolution=merge-duplicates";
 
 type LegacyBannerSettings = {
   eyebrow?: string;
@@ -18,36 +18,6 @@ type DbSiteSettings = {
   key: string;
   value: HomeBannerSettings | LegacyBannerSettings;
 };
-
-function isSupabaseConfigured() {
-  return Boolean(supabaseUrl && supabaseServiceRoleKey);
-}
-
-async function supabaseFetch(path: string, init?: RequestInit) {
-  if (!isSupabaseConfigured()) {
-    throw new Error("Supabase não configurado");
-  }
-
-  const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
-    ...init,
-    headers: {
-      apikey: supabaseServiceRoleKey || "",
-      Authorization: `Bearer ${supabaseServiceRoleKey}`,
-      "Content-Type": "application/json; charset=utf-8",
-      Accept: "application/json; charset=utf-8",
-      Prefer: "return=representation,resolution=merge-duplicates",
-      ...init?.headers
-    },
-    cache: "no-store"
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || "Erro ao acessar Supabase");
-  }
-
-  return response;
-}
 
 function normalizeSlide(slide: Partial<HomeBannerSlide> | undefined, index: number): HomeBannerSlide {
   const fallback = defaultBannerSlides[index] || defaultBannerSlides[0];
@@ -87,13 +57,15 @@ function normalizeBannerSettings(
 }
 
 export async function getHomeBannerSettings(): Promise<HomeBannerSettings> {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseRestConfigured()) {
     return defaultHomeBannerSettings;
   }
 
   try {
-    const response = await supabaseFetch(
-      `${tableName}?select=key,value&key=eq.${encodeURIComponent(bannerKey)}&limit=1`
+    const response = await supabaseRestFetch(
+      `${tableName}?select=key,value&key=eq.${encodeURIComponent(bannerKey)}&limit=1`,
+      undefined,
+      preferHeader
     );
     const rows = (await response.json()) as DbSiteSettings[];
     return normalizeBannerSettings(rows[0]?.value);
@@ -104,10 +76,14 @@ export async function getHomeBannerSettings(): Promise<HomeBannerSettings> {
 
 export async function updateHomeBannerSettings(input: HomeBannerSettings): Promise<HomeBannerSettings> {
   const value = normalizeBannerSettings(input);
-  const response = await supabaseFetch(tableName, {
-    method: "POST",
-    body: JSON.stringify([{ key: bannerKey, value }])
-  });
+  const response = await supabaseRestFetch(
+    tableName,
+    {
+      method: "POST",
+      body: JSON.stringify([{ key: bannerKey, value }])
+    },
+    preferHeader
+  );
   const rows = (await response.json()) as DbSiteSettings[];
   return normalizeBannerSettings(rows[0]?.value || value);
 }

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import rawProducts from "@/lib/produtos_scannertec.json";
+import { normalizeText } from "@/lib/text";
 import type { Product, ProductCategory } from "@/types/product";
 
 type RawProduct = {
@@ -128,13 +129,6 @@ const manometerSlugs = new Set([
   "teste-bomba-combustivel",
   "teste-de-arrefecimento"
 ]);
-
-function normalizeText(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
 
 function mapCategory(category: string, product?: RawProduct): ProductCategory {
   if (product && manometerSlugs.has(product.slug)) {

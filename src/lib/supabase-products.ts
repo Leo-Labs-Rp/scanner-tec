@@ -2,11 +2,11 @@ import { normalizeProductAssetList, normalizeProductAssetUrl } from "@/lib/asset
 import { normalizeProductCategory, sanitizeCopy, sanitizeProductCopy } from "@/lib/catalog";
 import { slugify } from "@/lib/format";
 import { seedProducts } from "@/lib/seed-products";
+import { isSupabaseRestConfigured, supabaseRestFetch } from "@/lib/supabase-rest";
 import type { Product, ProductCategory, ProductInput } from "@/types/product";
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const tableName = "products";
+const preferHeader = "return=representation";
 
 const canonicalProductSlugs: Record<string, string> = {
   "atualizacao-carga-brasil": "recalibracao-carga-brasil",
@@ -50,10 +50,6 @@ type DbProduct = {
   use?: string[] | null;
   specs?: Record<string, string> | null;
 };
-
-function isSupabaseConfigured() {
-  return Boolean(supabaseUrl && supabaseServiceRoleKey);
-}
 
 function normalizeProduct(product: Product): Product {
   const imageUrl = normalizeProductAssetUrl(product.imageUrl);
@@ -260,41 +256,17 @@ function inferTags(name: string, description: string) {
   return Array.from(tags);
 }
 
-async function supabaseFetch(path: string, init?: RequestInit) {
-  if (!isSupabaseConfigured()) {
-    throw new Error("Supabase não configurado");
-  }
-
-  const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
-    ...init,
-    headers: {
-      apikey: supabaseServiceRoleKey || "",
-      Authorization: `Bearer ${supabaseServiceRoleKey}`,
-      "Content-Type": "application/json; charset=utf-8",
-      Accept: "application/json; charset=utf-8",
-      Prefer: "return=representation",
-      ...init?.headers
-    },
-    cache: "no-store"
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || "Erro ao acessar Supabase");
-  }
-
-  return response;
-}
-
 export async function listProducts(includeInactive = false): Promise<Product[]> {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseRestConfigured()) {
     return fallbackProducts(includeInactive);
   }
 
   try {
     const activeFilter = includeInactive ? "" : "&active=eq.true";
-    const response = await supabaseFetch(
-      `${tableName}?select=*&order=featured.desc,name.asc${activeFilter}`
+    const response = await supabaseRestFetch(
+      `${tableName}?select=*&order=featured.desc,name.asc${activeFilter}`,
+      undefined,
+      preferHeader
     );
     const rows = (await response.json()) as DbProduct[];
 
@@ -313,7 +285,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   const canonicalSlug = canonicalProductSlugs[normalizedSlug] || normalizedSlug;
   const legacySlug = legacyProductSlugs[canonicalSlug] || canonicalSlug;
 
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseRestConfigured()) {
     return (
       fallbackProducts().find(
         (product) =>
@@ -326,8 +298,10 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   }
 
   try {
-    const response = await supabaseFetch(
-      `${tableName}?select=*&or=(slug.eq.${encodeURIComponent(canonicalSlug)},slug.eq.${encodeURIComponent(legacySlug)},id.eq.${encodeURIComponent(canonicalSlug)},id.eq.${encodeURIComponent(legacySlug)})&active=eq.true&limit=1`
+    const response = await supabaseRestFetch(
+      `${tableName}?select=*&or=(slug.eq.${encodeURIComponent(canonicalSlug)},slug.eq.${encodeURIComponent(legacySlug)},id.eq.${encodeURIComponent(canonicalSlug)},id.eq.${encodeURIComponent(legacySlug)})&active=eq.true&limit=1`,
+      undefined,
+      preferHeader
     );
     const rows = (await response.json()) as DbProduct[];
 
@@ -351,10 +325,14 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 
 export async function createProduct(input: ProductInput): Promise<Product> {
   const product = toDbProduct(input);
-  const response = await supabaseFetch(tableName, {
-    method: "POST",
-    body: JSON.stringify(product)
-  });
+  const response = await supabaseRestFetch(
+    tableName,
+    {
+      method: "POST",
+      body: JSON.stringify(product)
+    },
+    preferHeader
+  );
   const [created] = (await response.json()) as DbProduct[];
 
   return toProduct(created);
@@ -362,18 +340,26 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 
 export async function updateProduct(id: string, input: ProductInput): Promise<Product> {
   const product = toDbProduct({ ...input, id });
-  const response = await supabaseFetch(`${tableName}?id=eq.${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    body: JSON.stringify(product)
-  });
+  const response = await supabaseRestFetch(
+    `${tableName}?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(product)
+    },
+    preferHeader
+  );
   const rows = (await response.json()) as DbProduct[];
   const [updated] = rows;
 
   if (!updated) {
-    const upsertResponse = await supabaseFetch(tableName, {
-      method: "POST",
-      body: JSON.stringify(product)
-    });
+    const upsertResponse = await supabaseRestFetch(
+      tableName,
+      {
+        method: "POST",
+        body: JSON.stringify(product)
+      },
+      preferHeader
+    );
     const [created] = (await upsertResponse.json()) as DbProduct[];
 
     if (!created) {
@@ -387,11 +373,15 @@ export async function updateProduct(id: string, input: ProductInput): Promise<Pr
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-  await supabaseFetch(`${tableName}?id=eq.${encodeURIComponent(id)}`, {
-    method: "DELETE"
-  });
+  await supabaseRestFetch(
+    `${tableName}?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: "DELETE"
+    },
+    preferHeader
+  );
 }
 
 export function hasDatabase() {
-  return isSupabaseConfigured();
+  return isSupabaseRestConfigured();
 }

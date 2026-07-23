@@ -42,6 +42,7 @@ import {
   whatsappDisplayNumber
 } from "@/lib/catalog";
 import { whatsappDirectUrl } from "@/lib/whatsapp";
+import { normalizeSearchQuery } from "@/lib/text";
 import type { Product, ProductCategory } from "@/types/product";
 
 const categoryLabels = categoryFilterLabels;
@@ -243,7 +244,7 @@ function CatalogExplorerContent({
   );
 
   const visibleProducts = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+    const normalizedQuery = normalizeSearchQuery(query);
     const range = priceRanges.find((item) => item.value === priceRange) || priceRanges[0];
 
     return products.filter((product) => {

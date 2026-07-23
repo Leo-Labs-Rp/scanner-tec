@@ -9,6 +9,7 @@ import { formatCategoryLabel, productCategories, transparentLogoUrl } from "@/li
 import { formatCurrency, slugify } from "@/lib/format";
 import { readJsonResponse } from "@/lib/http";
 import { shouldUseUnoptimizedImage } from "@/lib/image";
+import { normalizeSearchQuery } from "@/lib/text";
 import type { StorageAdminStatus } from "@/lib/supabase-storage";
 import type { Product, ProductCategory, ProductInput } from "@/types/product";
 import type { HomeBannerSettings, HomeBannerSlide } from "@/types/site-settings";
@@ -71,7 +72,7 @@ export default function AdminProducts({
     [products]
   );
   const filteredProducts = useMemo(() => {
-    const normalizedSearch = productSearch.trim().toLowerCase();
+    const normalizedSearch = normalizeSearchQuery(productSearch);
 
     return safeProducts.filter((product) => {
       const matchesSearch =

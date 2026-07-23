@@ -7,6 +7,7 @@ import {
   tagLabels
 } from "@/data/catalog";
 import { whatsappNumber } from "@/lib/whatsapp";
+import { normalizeText } from "@/lib/text";
 import type { CartItem, Product, ProductCategory } from "@/types/product";
 
 export { menuGroups, productCategories, quickUseLinks } from "@/data/catalog";
@@ -24,15 +25,12 @@ export const transparentLogoUrl = "/assets/scannertec-logo-transparent.png";
 export const shareLogoUrl = `${productionUrl}/assets/scannertec-logo.jpeg`;
 export const aboutPageUrl = "/sobre";
 
-function normalizeText(value: string) {
-  return repairMojibake(value)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+function normalizeCatalogText(value: string) {
+  return normalizeText(repairMojibake(value));
 }
 
 export function normalizeProductCategory(value?: string | null, fallback: ProductCategory = "equipamentos") {
-  const normalized = normalizeText(value || "")
+  const normalized = normalizeCatalogText(value || "")
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/(^_|_$)+/g, "");
 
@@ -79,12 +77,12 @@ export function formatCategoryLabel(category: ProductCategory) {
 }
 
 export function formatTagLabel(tag: string) {
-  const normalizedTag = normalizeText(tag).replace(/-/g, " ");
+  const normalizedTag = normalizeCatalogText(tag).replace(/-/g, " ");
   return tagLabels[normalizedTag] || sanitizeCopy(tag);
 }
 
 function normalizeUseTag(tag: string) {
-  const normalizedTag = normalizeText(tag).replace(/-/g, " ").trim();
+  const normalizedTag = normalizeCatalogText(tag).replace(/-/g, " ").trim();
   if (normalizedTag === "recalibracao" || normalizedTag === "recalibracoes") return "recalibracao";
   return sanitizeCopy(tag);
 }
@@ -92,15 +90,15 @@ function normalizeUseTag(tag: string) {
 export function productBrand(product: Product) {
   if (product.brand) return sanitizeCopy(product.brand);
 
-  const normalizedName = normalizeText(product.name);
-  return brandFallbacks.find((brand) => normalizedName.includes(normalizeText(brand))) || "ScannerTec";
+  const normalizedName = normalizeCatalogText(product.name);
+  return brandFallbacks.find((brand) => normalizedName.includes(normalizeCatalogText(brand))) || "ScannerTec";
 }
 
 export function productTags(product: Product) {
   if (product.useTags?.length) return Array.from(new Set(product.useTags.map(normalizeUseTag)));
   if (product.tags?.length) return Array.from(new Set(product.tags.map(normalizeUseTag)));
 
-  const source = normalizeText(`${product.name} ${product.description}`);
+  const source = normalizeCatalogText(`${product.name} ${product.description}`);
   const tags = new Set<string>();
 
   if (source.includes("scanner") || source.includes("diagnostico")) tags.add("diagnostico");
@@ -123,8 +121,10 @@ export function productTags(product: Product) {
 }
 
 export function matchesProductUse(product: Product, use: string) {
-  const expected = normalizeText(use).replace(/-/g, " ");
-  const directMatch = productTags(product).some((tag) => normalizeText(tag).replace(/-/g, " ") === expected);
+  const expected = normalizeCatalogText(use).replace(/-/g, " ");
+  const directMatch = productTags(product).some(
+    (tag) => normalizeCatalogText(tag).replace(/-/g, " ") === expected
+  );
 
   if (directMatch) return true;
 
@@ -135,7 +135,7 @@ export function matchesProductUse(product: Product, use: string) {
 export function inferCategoryFromUse(use?: string | null): ProductCategory | null {
   if (!use) return null;
 
-  const normalized = normalizeText(use).replace(/-/g, " ").trim();
+  const normalized = normalizeCatalogText(use).replace(/-/g, " ").trim();
 
   if (
     normalized === "diagnostico" ||
@@ -170,8 +170,8 @@ export function inferCategoryFromUse(use?: string | null): ProductCategory | nul
 }
 
 export function needsConsultation(product: Product) {
-  const stock = normalizeText(product.stockStatus);
-  const payment = normalizeText(product.paymentNote || product.paymentInfo || "");
+  const stock = normalizeCatalogText(product.stockStatus);
+  const payment = normalizeCatalogText(product.paymentNote || product.paymentInfo || "");
   return (
     product.price === null ||
     stock.includes("consulta") ||
@@ -181,7 +181,7 @@ export function needsConsultation(product: Product) {
 }
 
 export function formatPaymentInfo(product: Product) {
-  const raw = normalizeText(product.paymentInfo || product.paymentNote || "");
+  const raw = normalizeCatalogText(product.paymentInfo || product.paymentNote || "");
 
   if (raw.includes("10x")) return "em até 10x no cartão";
   if (raw.includes("a vista") || raw.includes("avista")) return "à vista";
