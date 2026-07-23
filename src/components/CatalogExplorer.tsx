@@ -21,25 +21,23 @@ import {
   type LucideIcon
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import ContactModal from "@/components/ContactModal";
+import CommercialFooter from "@/components/CommercialFooter";
+import CommercialOverlays from "@/components/CommercialOverlays";
 import ProductCard from "@/components/ProductCard";
-import QuoteCartDrawer from "@/components/QuoteCartDrawer";
 import StoreHeader from "@/components/StoreHeader";
 import {
   catalogPriceRanges,
   categoryFilterLabels,
   storefrontCategoryOptions
 } from "@/features/catalog/config";
-import { useCheckoutFlow } from "@/hooks/useCheckoutFlow";
-import { useQuoteCart } from "@/hooks/useQuoteCart";
+import { useCommercialShell } from "@/hooks/useCommercialShell";
 import {
   formatTagLabel,
   matchesProductUse,
   productBrand,
   productTags,
   quickUseLinks,
-  whatsappCtaLabel,
-  whatsappDisplayNumber
+  whatsappCtaLabel
 } from "@/lib/catalog";
 import { whatsappDirectUrl } from "@/lib/whatsapp";
 import { normalizeSearchQuery } from "@/lib/text";
@@ -218,20 +216,19 @@ function CatalogExplorerContent({
   initialUse = "todos",
   products
 }: Props) {
-  const [query, setQuery] = useState(initialQuery);
+  const {
+    handlePrimaryAction,
+    headerProps,
+    overlayProps,
+    search: query,
+    setSearch: setQuery,
+    totalItems
+  } = useCommercialShell(initialQuery);
   const [category, setCategory] = useState<ProductCategory | "todos">(initialCategory);
   const [priceRange, setPriceRange] = useState("todos");
   const [brand, setBrand] = useState("todos");
   const [useFilter, setUseFilter] = useState(initialUse || "todos");
-  const [contactOpen, setContactOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [openMobileGroup, setOpenMobileGroup] = useState("");
-  const { addToCart, cart, removeFromCart, total, totalItems } = useQuoteCart();
-  const { checkout, checkoutError, isCheckingOut, resetCheckoutError } = useCheckoutFlow(
-    cart.map((item) => ({ id: item.id, quantity: item.quantity }))
-  );
 
   const brands = useMemo(
     () => Array.from(new Set(products.map(productBrand))).sort((a, b) => a.localeCompare(b)),
@@ -311,30 +308,12 @@ function CatalogExplorerContent({
     setMobileFiltersOpen(false);
   }
 
-  function handlePrimaryAction(product: Product) {
-    resetCheckoutError();
-    addToCart(product);
-    setCartOpen(true);
-  }
-
   return (
     <main className="catalog-page">
       <StoreHeader
+        {...headerProps}
         aboutHref="/sobre"
-        cartItems={totalItems}
         catalogActive={category === "todos"}
-        mobileMenuOpen={mobileMenuOpen}
-        onContactClick={() => setContactOpen(true)}
-        onOpenCart={() => setCartOpen(true)}
-        onSearchChange={setQuery}
-        onSearchSubmit={() => {
-          const trimmedQuery = query.trim();
-          window.location.href = trimmedQuery ? `/buscar?q=${encodeURIComponent(trimmedQuery)}` : "/buscar";
-        }}
-        onToggleMobileGroup={(group) => setOpenMobileGroup((current) => (current === group ? "" : group))}
-        onToggleMobileMenu={() => setMobileMenuOpen((current) => !current)}
-        openMobileGroup={openMobileGroup}
-        searchValue={query}
         selectedCategory={category === "todos" ? null : category}
       />
 
@@ -543,24 +522,9 @@ function CatalogExplorerContent({
         </div>
       </section>
 
-      <div className="catalog-page-footer">
-        <a href={whatsappDirectUrl()} target="_blank" rel="noopener noreferrer">
-          WhatsApp: {whatsappDisplayNumber}
-        </a>
-      </div>
+      <CommercialFooter variant="compact" whatsappHref={whatsappDirectUrl()} />
 
-      <QuoteCartDrawer
-        cart={cart}
-        error={checkoutError}
-        isCheckingOut={isCheckingOut}
-        onCheckout={checkout}
-        onClose={() => setCartOpen(false)}
-        onRemove={removeFromCart}
-        open={cartOpen}
-        total={total}
-      />
-
-      <ContactModal onClose={() => setContactOpen(false)} open={contactOpen} />
+      <CommercialOverlays {...overlayProps} />
     </main>
   );
 }

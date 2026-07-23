@@ -3,9 +3,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import ContactModal from "@/components/ContactModal";
+import CommercialFooter from "@/components/CommercialFooter";
+import CommercialOverlays from "@/components/CommercialOverlays";
 import ProductCard from "@/components/ProductCard";
-import QuoteCartDrawer from "@/components/QuoteCartDrawer";
 import StoreHeader from "@/components/StoreHeader";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/SiteIcons";
 import {
@@ -14,8 +14,7 @@ import {
   storefrontAdvantages,
   storefrontCategoryOptions
 } from "@/features/catalog/config";
-import { useCheckoutFlow } from "@/hooks/useCheckoutFlow";
-import { useQuoteCart } from "@/hooks/useQuoteCart";
+import { useCommercialShell } from "@/hooks/useCommercialShell";
 import {
   aboutPageUrl,
   businessCity,
@@ -24,12 +23,10 @@ import {
   formatCategoryLabel,
   formatTagLabel,
   matchesProductUse,
-  productCategories,
   productBrand,
   productTags,
   transparentLogoUrl,
   whatsappCtaLabel,
-  whatsappDisplayNumber,
   youtubeUrl
 } from "@/lib/catalog";
 import { whatsappDirectUrl, whatsappUrl } from "@/lib/whatsapp";
@@ -71,24 +68,15 @@ function advanceShelfCarousel(track: HTMLDivElement | null) {
 
 export default function Storefront({ initialProducts, initialBannerSettings }: Props) {
   const [products] = useState(initialProducts);
+  const { handlePrimaryAction, headerProps, openContact, overlayProps, search } = useCommercialShell();
   const [filter, setFilter] = useState<ProductCategory | "todos">("todos");
-  const [search, setSearch] = useState("");
   const [priceRange, setPriceRange] = useState("todos");
   const [brandFilter, setBrandFilter] = useState("todos");
   const [tagFilter, setTagFilter] = useState("todos");
-  const [contactOpen, setContactOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openMobileGroup, setOpenMobileGroup] = useState("");
   const [slideIndex, setSlideIndex] = useState(0);
   const [featuredCarouselPaused, setFeaturedCarouselPaused] = useState(false);
   const desktopFeaturedTrackRef = useRef<HTMLDivElement | null>(null);
   const mobileFeaturedTrackRef = useRef<HTMLDivElement | null>(null);
-  const { addToCart, cart, removeFromCart, total, totalItems } = useQuoteCart();
-  const { checkout, checkoutError, isCheckingOut, resetCheckoutError } = useCheckoutFlow(
-    cart.map((item) => ({ id: item.id, quantity: item.quantity }))
-  );
-
   const brandOptions = useMemo(
     () => Array.from(new Set(products.map(productBrand))).sort((a, b) => a.localeCompare(b)),
     [products]
@@ -181,12 +169,6 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
     return () => window.clearInterval(timer);
   }, [featuredCarouselPaused, featuredProducts.length]);
 
-  function handlePrimaryAction(product: Product) {
-    resetCheckoutError();
-    addToCart(product);
-    setCartOpen(true);
-  }
-
   function nextSlide() {
     if (!bannerSlides.length) return;
     setSlideIndex((current) => (current + 1) % bannerSlides.length);
@@ -236,24 +218,12 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
     <>
       <header className="site-header">
         <StoreHeader
+          {...headerProps}
           aboutHref={aboutPageUrl}
-          cartItems={totalItems}
           catalogHref="/buscar"
           catalogLabel="Catálogo"
           homeHref="#inicio"
           includeAboutLink
-          mobileMenuOpen={mobileMenuOpen}
-          onContactClick={() => setContactOpen(true)}
-          onOpenCart={() => setCartOpen(true)}
-          onSearchChange={setSearch}
-          onSearchSubmit={() => {
-            const trimmedSearch = search.trim();
-            window.location.href = trimmedSearch ? `/buscar?q=${encodeURIComponent(trimmedSearch)}` : "/buscar";
-          }}
-          onToggleMobileGroup={(group) => setOpenMobileGroup((current) => (current === group ? "" : group))}
-          onToggleMobileMenu={() => setMobileMenuOpen((current) => !current)}
-          openMobileGroup={openMobileGroup}
-          searchValue={search}
         />
 
         {currentSlide ? (
@@ -514,47 +484,16 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
         </section>
       </main>
 
-      <QuoteCartDrawer
-        cart={cart}
-        error={checkoutError}
-        isCheckingOut={isCheckingOut}
-        onCheckout={checkout}
-        onClose={() => setCartOpen(false)}
-        onRemove={removeFromCart}
-        open={cartOpen}
-        total={total}
+      <CommercialOverlays {...overlayProps} />
+
+      <CommercialFooter
+        institutionalItems={[
+          { type: "button", label: "Fale conosco", onClick: openContact },
+          { type: "internal", href: aboutPageUrl, label: "Sobre a ScannerTec" },
+          { type: "external", href: youtubeUrl, label: "Canal no YouTube" }
+        ]}
+        variant="full"
       />
-
-      <ContactModal onClose={() => setContactOpen(false)} open={contactOpen} />
-
-      <footer className="site-footer">
-        <div>
-          <h3>Categorias</h3>
-          {productCategories.map((category) => (
-            <Link href={category.href} key={category.value}>
-              {category.label}
-            </Link>
-          ))}
-        </div>
-        <div>
-          <h3>Institucional</h3>
-          <button type="button" onClick={() => setContactOpen(true)}>
-            Fale conosco
-          </button>
-          <Link href={aboutPageUrl}>Sobre a ScannerTec</Link>
-          <a href={youtubeUrl} target="_blank" rel="noopener noreferrer">
-            Canal no YouTube
-          </a>
-        </div>
-        <div>
-          <h3>Contatos</h3>
-          <a href={whatsappDirectUrl()} target="_blank" rel="noopener noreferrer">
-            WhatsApp: {whatsappDisplayNumber}
-          </a>
-          <span>{businessCity}</span>
-          <span>Atendimento: {businessHours}</span>
-        </div>
-      </footer>
     </>
   );
 }

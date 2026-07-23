@@ -12,13 +12,12 @@ import {
   Zap
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import ContactModal from "@/components/ContactModal";
+import CommercialFooter from "@/components/CommercialFooter";
+import CommercialOverlays from "@/components/CommercialOverlays";
 import ProductCard from "@/components/ProductCard";
-import QuoteCartDrawer from "@/components/QuoteCartDrawer";
 import { YoutubeIcon } from "@/components/SiteIcons";
 import StoreHeader from "@/components/StoreHeader";
-import { useCheckoutFlow } from "@/hooks/useCheckoutFlow";
-import { useQuoteCart } from "@/hooks/useQuoteCart";
+import { useCommercialShell } from "@/hooks/useCommercialShell";
 import {
   businessCity,
   businessHours,
@@ -107,22 +106,13 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
   const compatibility = getProductCompatibility(product);
   const priceOrCondition = getProductPriceOrCondition(product);
   const productTagsList = productTags(product);
-  const [search, setSearch] = useState("");
-  const [contactOpen, setContactOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openMobileGroup, setOpenMobileGroup] = useState("");
+  const { handlePrimaryAction, headerProps, overlayProps } = useCommercialShell();
   const [selectedImage, setSelectedImage] = useState(initialImage);
   const [stickyCtaVisible, setStickyCtaVisible] = useState(false);
   const [desktopStickyCtaVisible, setDesktopStickyCtaVisible] = useState(false);
   const purchaseBlockRef = useRef<HTMLDivElement>(null);
   const summaryPurchaseRef = useRef<HTMLDivElement>(null);
   const selectedImageUnoptimized = shouldUseUnoptimizedImage(selectedImage);
-  const { addToCart, cart, removeFromCart, total, totalItems } = useQuoteCart();
-  const { checkout, checkoutError, isCheckingOut, resetCheckoutError } = useCheckoutFlow(
-    cart.map((item) => ({ id: item.id, quantity: item.quantity }))
-  );
-
   const parsedDetail = useMemo(
     () => parseProductDetailContent(product.detail || product.description),
     [product.description, product.detail]
@@ -236,12 +226,6 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
     return () => observer.disconnect();
   }, []);
 
-  function handlePrimaryAction(item: Product) {
-    resetCheckoutError();
-    addToCart(item);
-    setCartOpen(true);
-  }
-
   return (
     <main
       className={`catalog-page product-page ${stickyCtaVisible ? "has-sticky-cta" : ""} ${
@@ -249,21 +233,9 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
       }`}
     >
       <StoreHeader
+        {...headerProps}
         aboutHref="/sobre"
-        cartItems={totalItems}
         catalogActive={false}
-        mobileMenuOpen={mobileMenuOpen}
-        onContactClick={() => setContactOpen(true)}
-        onOpenCart={() => setCartOpen(true)}
-        onSearchChange={setSearch}
-        onSearchSubmit={() => {
-          const trimmedSearch = search.trim();
-          window.location.href = trimmedSearch ? `/buscar?q=${encodeURIComponent(trimmedSearch)}` : "/buscar";
-        }}
-        onToggleMobileGroup={(group) => setOpenMobileGroup((current) => (current === group ? "" : group))}
-        onToggleMobileMenu={() => setMobileMenuOpen((current) => !current)}
-        openMobileGroup={openMobileGroup}
-        searchValue={search}
         selectedCategory={product.category}
       />
 
@@ -543,11 +515,10 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
         </section>
       ) : null}
 
-      <div className="catalog-page-footer">
-        <a href={whatsappUrl(buildProductFloatingMessage(product))} target="_blank" rel="noopener noreferrer">
-          WhatsApp: {whatsappDisplayNumber}
-        </a>
-      </div>
+      <CommercialFooter
+        variant="compact"
+        whatsappHref={whatsappUrl(buildProductFloatingMessage(product))}
+      />
 
       {stickyCtaVisible || desktopStickyCtaVisible ? (
         <aside
@@ -572,18 +543,7 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
         </aside>
       ) : null}
 
-      <QuoteCartDrawer
-        cart={cart}
-        error={checkoutError}
-        isCheckingOut={isCheckingOut}
-        onCheckout={checkout}
-        onClose={() => setCartOpen(false)}
-        onRemove={removeFromCart}
-        open={cartOpen}
-        total={total}
-      />
-
-      <ContactModal onClose={() => setContactOpen(false)} open={contactOpen} />
+      <CommercialOverlays {...overlayProps} />
     </main>
   );
 }

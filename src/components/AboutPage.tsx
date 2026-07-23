@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { Clock3, MapPin, MessageCircle } from "lucide-react";
-import { useMemo, useState } from "react";
-import ContactModal from "@/components/ContactModal";
-import QuoteCartDrawer from "@/components/QuoteCartDrawer";
+import { useMemo } from "react";
+import CommercialFooter from "@/components/CommercialFooter";
+import CommercialOverlays from "@/components/CommercialOverlays";
 import StoreHeader from "@/components/StoreHeader";
-import { useCheckoutFlow } from "@/hooks/useCheckoutFlow";
-import { useQuoteCart } from "@/hooks/useQuoteCart";
+import { useCommercialShell } from "@/hooks/useCommercialShell";
 import {
   businessCity,
   businessHours,
@@ -40,15 +39,7 @@ type Props = {
 };
 
 export default function AboutPage({ products }: Props) {
-  const [search, setSearch] = useState("");
-  const [contactOpen, setContactOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openMobileGroup, setOpenMobileGroup] = useState("");
-  const { cart, removeFromCart, total, totalItems } = useQuoteCart();
-  const { checkout, checkoutError, isCheckingOut } = useCheckoutFlow(
-    cart.map((item) => ({ id: item.id, quantity: item.quantity }))
-  );
+  const { headerProps, overlayProps } = useCommercialShell();
 
   const brands = useMemo(
     () => Array.from(new Set(products.map((product) => productBrand(product)))).sort((a, b) => a.localeCompare(b)),
@@ -67,21 +58,9 @@ export default function AboutPage({ products }: Props) {
   return (
     <main className="catalog-page about-page">
       <StoreHeader
+        {...headerProps}
         aboutHref="/sobre"
-        cartItems={totalItems}
         catalogActive={false}
-        mobileMenuOpen={mobileMenuOpen}
-        onContactClick={() => setContactOpen(true)}
-        onOpenCart={() => setCartOpen(true)}
-        onSearchChange={setSearch}
-        onSearchSubmit={() => {
-          const trimmedSearch = search.trim();
-          window.location.href = trimmedSearch ? `/buscar?q=${encodeURIComponent(trimmedSearch)}` : "/buscar";
-        }}
-        onToggleMobileGroup={(group) => setOpenMobileGroup((current) => (current === group ? "" : group))}
-        onToggleMobileMenu={() => setMobileMenuOpen((current) => !current)}
-        openMobileGroup={openMobileGroup}
-        searchValue={search}
       />
 
       <section className="catalog-page-title about-page-title">
@@ -176,45 +155,16 @@ export default function AboutPage({ products }: Props) {
         </aside>
       </section>
 
-      <footer className="site-footer">
-        <div>
-          <h3>Categorias</h3>
-          {productCategories.map((category) => (
-            <Link href={category.href} key={category.value}>
-              {category.label}
-            </Link>
-          ))}
-        </div>
-        <div>
-          <h3>Institucional</h3>
-          <Link href="/">Página inicial</Link>
-          <Link href="/buscar">Catálogo</Link>
-          <a href={youtubeUrl} target="_blank" rel="noopener noreferrer">
-            Canal no YouTube
-          </a>
-        </div>
-        <div>
-          <h3>Contatos</h3>
-          <a href={whatsappDirectUrl()} target="_blank" rel="noopener noreferrer">
-            WhatsApp: {whatsappDisplayNumber}
-          </a>
-          <span>{businessCity}</span>
-          <span>Atendimento: {businessHours}</span>
-        </div>
-      </footer>
-
-      <QuoteCartDrawer
-        cart={cart}
-        error={checkoutError}
-        isCheckingOut={isCheckingOut}
-        onCheckout={checkout}
-        onClose={() => setCartOpen(false)}
-        onRemove={removeFromCart}
-        open={cartOpen}
-        total={total}
+      <CommercialFooter
+        institutionalItems={[
+          { type: "internal", href: "/", label: "Página inicial" },
+          { type: "internal", href: "/buscar", label: "Catálogo" },
+          { type: "external", href: youtubeUrl, label: "Canal no YouTube" }
+        ]}
+        variant="full"
       />
 
-      <ContactModal onClose={() => setContactOpen(false)} open={contactOpen} />
+      <CommercialOverlays {...overlayProps} />
     </main>
   );
 }
