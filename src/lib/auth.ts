@@ -1,18 +1,21 @@
-import { timingSafeEqual } from "crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 const adminSessionCookieName = "scannertec_admin_session";
+const adminSessionMaxAgeSeconds = 60 * 60 * 8;
 
-const adminLoginWindowMs = 15 * 60 * 1000;
-const adminLoginMaxAttempts = 8;
-const adminLoginAttempts = new Map<string, { count: number; resetAt: number }>();
+type AdminSessionPayload = {
+  version: 1;
+  expiresAt: number;
+  nonce: string;
+};
 
 function expectedAdminToken() {
   return process.env.ADMIN_TOKEN || "";
 }
 
-function isConfigured() {
+export function isAdminConfigured() {
   return Boolean(expectedAdminToken());
 }
 
@@ -27,16 +30,14 @@ function parseCookies(header: string | null) {
       .map((part) => {
         const separator = part.indexOf("=");
         if (separator < 0) return [part, ""] as const;
-        return [part.slice(0, separator), decodeURIComponent(part.slice(separator + 1))] as const;
-      })
-  );
-}
 
-function adminLoginKey(request: Request) {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "local"
+        const value = part.slice(separator + 1);
+        try {
+          return [part.slice(0, separator), decodeURIComponent(value)] as const;
+        } catch {
+          return [part.slice(0, separator), ""] as const;
+        }
+      })
   );
 }
 
@@ -53,67 +54,97 @@ function constantTimeEquals(value: string, expected: string) {
   return timingSafeEqual(valueBuffer, expectedBuffer);
 }
 
+function signAdminSessionPayload(encodedPayload: string) {
+  return createHmac("sha256", expectedAdminToken())
+    .update(encodedPayload)
+    .digest("base64url");
+}
+
+function createAdminSessionToken() {
+  const payload: AdminSessionPayload = {
+    version: 1,
+    expiresAt: Date.now() + adminSessionMaxAgeSeconds * 1000,
+    nonce: randomBytes(18).toString("base64url")
+  };
+  const encodedPayload = Buffer.from(JSON.stringify(payload)).toString(
+    "base64url"
+  );
+
+  return `${encodedPayload}.${signAdminSessionPayload(encodedPayload)}`;
+}
+
+function isValidAdminSessionToken(value?: string | null) {
+  if (!value || !isAdminConfigured() || value.length > 2048) return false;
+
+  const parts = value.split(".");
+  if (parts.length !== 2) return false;
+
+  const [encodedPayload, signature] = parts;
+  if (
+    !signature ||
+    !constantTimeEquals(signature, signAdminSessionPayload(encodedPayload))
+  ) {
+    return false;
+  }
+
+  try {
+    const payload = JSON.parse(
+      Buffer.from(encodedPayload, "base64url").toString("utf8")
+    ) as Partial<AdminSessionPayload>;
+
+    return (
+      payload.version === 1 &&
+      typeof payload.expiresAt === "number" &&
+      payload.expiresAt > Date.now() &&
+      typeof payload.nonce === "string" &&
+      payload.nonce.length >= 16
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function isValidAdminToken(token?: string | null) {
   const expected = expectedAdminToken();
   return Boolean(token && expected && constantTimeEquals(token, expected));
 }
 
-export function checkAdminLoginRateLimit(request: Request) {
-  const key = adminLoginKey(request);
-  const now = Date.now();
-  const current = adminLoginAttempts.get(key);
-
-  if (!current || current.resetAt <= now) {
-    adminLoginAttempts.delete(key);
-    return null;
+export function sanitizeAdminNextPath(value?: string | null) {
+  if (
+    !value ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes(":") ||
+    /[\r\n\\]/.test(value)
+  ) {
+    return "/admin";
   }
 
-  if (current.count < adminLoginMaxAttempts) {
-    return null;
-  }
+  try {
+    const baseUrl = new URL("https://scannertec.internal");
+    const targetUrl = new URL(value, baseUrl);
 
-  const retryAfterSeconds = Math.ceil((current.resetAt - now) / 1000);
-
-  return NextResponse.json(
-    { message: "Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente." },
-    {
-      status: 429,
-      headers: {
-        "Retry-After": String(retryAfterSeconds)
-      }
+    if (targetUrl.origin !== baseUrl.origin) {
+      return "/admin";
     }
-  );
-}
 
-export function recordFailedAdminLogin(request: Request) {
-  const key = adminLoginKey(request);
-  const now = Date.now();
-  const current = adminLoginAttempts.get(key);
-
-  if (!current || current.resetAt <= now) {
-    adminLoginAttempts.set(key, { count: 1, resetAt: now + adminLoginWindowMs });
-    return;
+    return `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
+  } catch {
+    return "/admin";
   }
-
-  adminLoginAttempts.set(key, {
-    count: current.count + 1,
-    resetAt: current.resetAt
-  });
-}
-
-export function clearAdminLoginAttempts(request: Request) {
-  adminLoginAttempts.delete(adminLoginKey(request));
 }
 
 export async function hasAdminSession() {
-  if (!isConfigured()) return false;
+  if (!isAdminConfigured()) return false;
 
   const cookieStore = await cookies();
-  return cookieStore.get(adminSessionCookieName)?.value === expectedAdminToken();
+  return isValidAdminSessionToken(
+    cookieStore.get(adminSessionCookieName)?.value
+  );
 }
 
 export function requireAdmin(request: Request) {
-  if (!isConfigured()) {
+  if (!isAdminConfigured()) {
     return NextResponse.json(
       { message: "Configure ADMIN_TOKEN no ambiente antes de usar o painel." },
       { status: 503 }
@@ -125,23 +156,28 @@ export function requireAdmin(request: Request) {
     return null;
   }
 
-  const cookieToken = parseCookies(request.headers.get("cookie")).get(adminSessionCookieName);
-  if (isValidAdminToken(cookieToken)) {
+  const sessionToken = parseCookies(request.headers.get("cookie")).get(
+    adminSessionCookieName
+  );
+  if (isValidAdminSessionToken(sessionToken)) {
     return null;
   }
 
-  return NextResponse.json({ message: "Acesso administrativo negado." }, { status: 401 });
+  return NextResponse.json(
+    { message: "Acesso administrativo negado." },
+    { status: 401 }
+  );
 }
 
 export function applyAdminSession(response: NextResponse) {
   response.cookies.set({
     name: adminSessionCookieName,
-    value: expectedAdminToken(),
+    value: createAdminSessionToken(),
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 8
+    maxAge: adminSessionMaxAgeSeconds
   });
 
   return response;

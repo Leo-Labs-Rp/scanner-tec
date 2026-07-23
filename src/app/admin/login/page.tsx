@@ -3,7 +3,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import AdminLoginForm from "@/components/AdminLoginForm";
 import { transparentLogoUrl } from "@/lib/catalog";
-import { hasAdminSession } from "@/lib/auth";
+import { hasAdminSession, sanitizeAdminNextPath } from "@/lib/auth";
 import type { Metadata } from "next";
 
 type Props = {
@@ -25,7 +25,7 @@ export default async function AdminLoginPage({ searchParams }: Props) {
   }
 
   const resolved = (await searchParams) || {};
-  const nextPath = resolved.next?.startsWith("/") ? resolved.next : "/admin";
+  const nextPath = sanitizeAdminNextPath(resolved.next);
 
   return (
     <main className="admin-login-page">

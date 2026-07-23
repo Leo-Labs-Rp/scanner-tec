@@ -123,6 +123,27 @@ function logProductSource(
   }
 }
 
+function logProductLookupFallback(
+  reason: ProductSourceReason,
+  slug: string,
+  error?: unknown
+) {
+  console.error(
+    JSON.stringify({
+      event: "product_catalog_source",
+      source: "fallback",
+      degraded: true,
+      reason,
+      context: "getProductBySlug",
+      slug,
+      error:
+        error instanceof Error
+          ? { name: error.name, message: error.message.slice(0, 500) }
+          : null
+    })
+  );
+}
+
 function dedupeProducts(products: Product[]) {
   const merged = new Map<string, Product>();
 
@@ -369,7 +390,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   const legacySlug = legacyProductSlugs[canonicalSlug] || canonicalSlug;
 
   if (!isSupabaseRestConfigured()) {
-    return (
+    const product = (
       fallbackProducts().find(
         (product) =>
           product.slug === canonicalSlug ||
@@ -378,6 +399,8 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
           product.id === legacySlug
       ) || null
     );
+    logProductLookupFallback("supabase_not_configured", canonicalSlug);
+    return product;
   }
 
   try {
@@ -392,9 +415,20 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
       return toProduct(rows[0]);
     }
 
+    console.warn(
+      JSON.stringify({
+        event: "product_catalog_source",
+        source: "supabase",
+        degraded: true,
+        reason: "supabase_empty_result",
+        context: "getProductBySlug",
+        slug: canonicalSlug
+      })
+    );
     return null;
-  } catch {
-    return (
+  } catch (error) {
+    unstable_rethrow(error);
+    const product = (
       fallbackProducts(true).find(
         (product) =>
           product.slug === canonicalSlug ||
@@ -403,6 +437,8 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
           product.id === legacySlug
       ) || null
     );
+    logProductLookupFallback("supabase_request_failed", canonicalSlug, error);
+    return product;
   }
 }
 
