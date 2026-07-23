@@ -49,6 +49,8 @@ type DbProduct = {
   use_tags?: string[] | null;
   use?: string[] | null;
   specs?: Record<string, string> | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 };
 
 function normalizeProduct(product: Product): Product {
@@ -141,7 +143,9 @@ function toProduct(row: DbProduct): Product {
     paymentInfo: row.payment_info || row.payment_note || row.stock_status,
     tags: row.tags || inferTags(row.name, row.description),
     useTags: row.use_tags || row.use || row.tags || inferTags(row.name, row.description),
-    specs: row.specs || {}
+    specs: row.specs || {},
+    createdAt: row.created_at || undefined,
+    updatedAt: row.updated_at || undefined
   });
 }
 

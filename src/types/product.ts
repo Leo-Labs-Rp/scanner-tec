@@ -30,9 +30,11 @@ export type Product = {
   tags?: string[];
   useTags?: string[];
   specs?: Record<string, string>;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
-export type ProductInput = Omit<Product, "id" | "slug"> & {
+export type ProductInput = Omit<Product, "id" | "slug" | "createdAt" | "updatedAt"> & {
   id?: string;
   slug?: string;
 };

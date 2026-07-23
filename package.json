@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "env:validate-whatsapp": "node ./scripts/validate-whatsapp-env.mjs",
+    "products:generate-fallback": "node ./scripts/generate-product-fallback.mjs",
     "products:audit-content": "node ./scripts/report-duplicate-product-copy.mjs"
   },
   "browserslist": [
