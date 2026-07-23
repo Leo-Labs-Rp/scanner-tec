@@ -4,9 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node ./scripts/validate-whatsapp-env.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "env:validate-whatsapp": "node ./scripts/validate-whatsapp-env.mjs",
     "products:audit-content": "node ./scripts/report-duplicate-product-copy.mjs"
   },
   "browserslist": [
