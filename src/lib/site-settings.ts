@@ -1,35 +1,10 @@
+import { defaultBannerSlides, defaultHomeBannerSettings } from "@/data/banner";
 import type { HomeBannerSettings, HomeBannerSlide } from "@/types/site-settings";
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const tableName = "site_settings";
 const bannerKey = "home_banner";
-
-const defaultSlides: HomeBannerSlide[] = [
-  {
-    id: "banner-1",
-    eyebrow: "Destaque ScannerTec",
-    title: "Scanners e equipamentos para elevar a performance da oficina.",
-    description:
-      "Configure a vitrine principal com imagem, texto e produto vinculado para destacar o melhor momento comercial da loja.",
-    imageUrl: "/assets/marcas-parceiras.jpeg",
-    linkedProductSlug: "scanner-multimec-x3"
-  },
-  {
-    id: "banner-2",
-    eyebrow: "Linha profissional",
-    title: "Escolha scanners, máquinas, manômetros e equipamentos com atendimento consultivo.",
-    description:
-      "Monte uma vitrine rotativa com os itens mais fortes da ScannerTec e direcione o cliente para o produto certo.",
-    imageUrl: "/assets/catalogo-secoes.jpeg",
-    linkedProductSlug: "autel-mx900"
-  }
-];
-
-export const defaultHomeBannerSettings: HomeBannerSettings = {
-  rotationMs: 4000,
-  slides: defaultSlides
-};
 
 type LegacyBannerSettings = {
   eyebrow?: string;
@@ -75,7 +50,7 @@ async function supabaseFetch(path: string, init?: RequestInit) {
 }
 
 function normalizeSlide(slide: Partial<HomeBannerSlide> | undefined, index: number): HomeBannerSlide {
-  const fallback = defaultSlides[index] || defaultSlides[0];
+  const fallback = defaultBannerSlides[index] || defaultBannerSlides[0];
   const hasLinkedProductSlug = typeof slide?.linkedProductSlug === "string";
 
   return {
@@ -97,7 +72,7 @@ function normalizeBannerSettings(
         typeof value.rotationMs === "number" && value.rotationMs >= 1000 ? value.rotationMs : 4000,
       slides: value.slides.length
         ? value.slides.map((slide, index) => normalizeSlide(slide, index))
-        : defaultSlides
+        : defaultBannerSlides
     };
   }
 

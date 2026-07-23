@@ -121,7 +121,7 @@ async function getBucketById(bucketId: string) {
   return buckets.find((bucket) => bucket.id === bucketId || bucket.name === bucketId) || null;
 }
 
-export function getStorageAdminStatusSync(): StorageAdminStatus {
+function getStorageAdminStatusSync(): StorageAdminStatus {
   return {
     configured: hasStorageCredentials(),
     bucket: storageBucket,

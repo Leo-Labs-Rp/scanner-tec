@@ -32,7 +32,7 @@ type SpreadsheetField =
   | "useTags"
   | "specs";
 
-export type ParsedProductSpreadsheetRow = {
+type ParsedProductSpreadsheetRow = {
   rowNumber: number;
   raw: Record<string, unknown>;
   fields: Partial<Record<SpreadsheetField, unknown>>;

@@ -1,6 +1,6 @@
 import { sanitizeCopy } from "@/lib/catalog";
 
-export type ProductDetailContent = {
+type ProductDetailContent = {
   functions: string[];
   highlights: string[];
   intro: string[];
