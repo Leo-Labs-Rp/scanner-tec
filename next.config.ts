@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-const supabaseUrl = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL) : null;
+const configuredSupabaseUrl = process.env.SUPABASE_URL?.trim();
+const supabaseUrl = configuredSupabaseUrl ? new URL(configuredSupabaseUrl) : null;
 const supabaseStoragePatterns = supabaseUrl
   ? ["/storage/v1/object/public/**", "/storage/v1/render/image/public/**"].map((pathname) => ({
       protocol: supabaseUrl.protocol.replace(":", "") as "http" | "https",

@@ -4,9 +4,26 @@ import { slugify } from "@/lib/format";
 import { seedProducts } from "@/lib/seed-products";
 import { isSupabaseRestConfigured, supabaseRestFetch } from "@/lib/supabase-rest";
 import type { Product, ProductCategory, ProductInput } from "@/types/product";
+import { unstable_rethrow } from "next/navigation";
 
 const tableName = "products";
 const preferHeader = "return=representation";
+
+export type ProductDataSource = "supabase" | "fallback";
+export type ProductSourceReason =
+  | "supabase_not_configured"
+  | "supabase_request_failed"
+  | "supabase_empty_result";
+
+export type ProductSourceState = {
+  source: ProductDataSource;
+  degraded: boolean;
+  reason?: ProductSourceReason;
+};
+
+export type ProductListResult = ProductSourceState & {
+  products: Product[];
+};
 
 const canonicalProductSlugs: Record<string, string> = {
   "atualizacao-carga-brasil": "recalibracao-carga-brasil",
@@ -77,6 +94,33 @@ function normalizeProduct(product: Product): Product {
 function fallbackProducts(includeInactive = false) {
   const products = dedupeProducts(seedProducts.map(normalizeProduct));
   return includeInactive ? products : products.filter((product) => product.active);
+}
+
+function logProductSource(
+  result: ProductListResult,
+  includeInactive: boolean,
+  error?: unknown
+) {
+  const serializedEvent = JSON.stringify({
+    event: "product_catalog_source",
+    source: result.source,
+    degraded: result.degraded,
+    reason: result.reason || null,
+    includeInactive,
+    productCount: result.products.length,
+    error:
+      error instanceof Error
+        ? { name: error.name, message: error.message.slice(0, 500) }
+        : null
+  });
+
+  if (result.reason === "supabase_request_failed") {
+    console.error(serializedEvent);
+  } else if (result.degraded) {
+    console.warn(serializedEvent);
+  } else {
+    console.info(serializedEvent);
+  }
 }
 
 function dedupeProducts(products: Product[]) {
@@ -260,9 +304,18 @@ function inferTags(name: string, description: string) {
   return Array.from(tags);
 }
 
-export async function listProducts(includeInactive = false): Promise<Product[]> {
+export async function listProductsWithSource(
+  includeInactive = false
+): Promise<ProductListResult> {
   if (!isSupabaseRestConfigured()) {
-    return fallbackProducts(includeInactive);
+    const result: ProductListResult = {
+      products: fallbackProducts(includeInactive),
+      source: "fallback",
+      degraded: true,
+      reason: "supabase_not_configured"
+    };
+    logProductSource(result, includeInactive);
+    return result;
   }
 
   try {
@@ -275,13 +328,39 @@ export async function listProducts(includeInactive = false): Promise<Product[]> 
     const rows = (await response.json()) as DbProduct[];
 
     if (!rows.length) {
-      return fallbackProducts(includeInactive);
+      const result: ProductListResult = {
+        products: [],
+        source: "supabase",
+        degraded: true,
+        reason: "supabase_empty_result"
+      };
+      logProductSource(result, includeInactive);
+      return result;
     }
 
-    return dbProducts(rows, includeInactive);
-  } catch {
-    return fallbackProducts(includeInactive);
+    const result: ProductListResult = {
+      products: dbProducts(rows, includeInactive),
+      source: "supabase",
+      degraded: false
+    };
+    logProductSource(result, includeInactive);
+    return result;
+  } catch (error) {
+    unstable_rethrow(error);
+
+    const result: ProductListResult = {
+      products: fallbackProducts(includeInactive),
+      source: "fallback",
+      degraded: true,
+      reason: "supabase_request_failed"
+    };
+    logProductSource(result, includeInactive, error);
+    return result;
   }
+}
+
+export async function listProducts(includeInactive = false): Promise<Product[]> {
+  return (await listProductsWithSource(includeInactive)).products;
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {

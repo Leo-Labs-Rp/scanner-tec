@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { createProduct, hasDatabase, listProducts } from "@/lib/supabase-products";
+import {
+  createProduct,
+  hasDatabase,
+  listProductsWithSource
+} from "@/lib/supabase-products";
 import type { ProductInput } from "@/types/product";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +18,11 @@ export async function GET(request: Request) {
     if (authError) return authError;
   }
 
+  const result = await listProductsWithSource(includeInactive);
+
   return NextResponse.json({
     databaseConfigured: hasDatabase(),
-    products: await listProducts(includeInactive)
+    ...result
   });
 }
 

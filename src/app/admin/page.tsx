@@ -2,7 +2,7 @@ import AdminProducts from "@/components/AdminProducts";
 import { hasAdminSession } from "@/lib/auth";
 import { getHomeBannerSettings } from "@/lib/site-settings";
 import { getStorageAdminStatus } from "@/lib/supabase-storage";
-import { hasDatabase, listProducts } from "@/lib/supabase-products";
+import { hasDatabase, listProductsWithSource } from "@/lib/supabase-products";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -20,13 +20,18 @@ export default async function AdminPage() {
     redirect("/admin/login?next=/admin");
   }
 
-  const products = await listProducts(true);
+  const productResult = await listProductsWithSource(true);
   const bannerSettings = await getHomeBannerSettings();
   const storageStatus = await getStorageAdminStatus();
 
   return (
     <AdminProducts
-      initialProducts={products}
+      initialProducts={productResult.products}
+      initialProductSource={{
+        source: productResult.source,
+        degraded: productResult.degraded,
+        reason: productResult.reason
+      }}
       initialBannerSettings={bannerSettings}
       initialDatabaseConfigured={hasDatabase()}
       initialStorageStatus={storageStatus}

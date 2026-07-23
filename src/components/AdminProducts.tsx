@@ -10,12 +10,17 @@ import { formatCurrency, slugify } from "@/lib/format";
 import { readJsonResponse } from "@/lib/http";
 import { shouldUseUnoptimizedImage } from "@/lib/image";
 import { normalizeSearchQuery } from "@/lib/text";
+import type {
+  ProductSourceReason,
+  ProductSourceState
+} from "@/lib/supabase-products";
 import type { StorageAdminStatus } from "@/lib/supabase-storage";
 import type { Product, ProductCategory, ProductInput } from "@/types/product";
 import type { HomeBannerSettings, HomeBannerSlide } from "@/types/site-settings";
 
 type Props = {
   initialProducts: Product[];
+  initialProductSource: ProductSourceState;
   initialBannerSettings: HomeBannerSettings;
   initialDatabaseConfigured: boolean;
   initialStorageStatus: StorageAdminStatus;
@@ -24,8 +29,21 @@ type Props = {
 type AdminStatusFilter = "todos" | "ativos" | "inativos" | "destaques";
 type UploadTarget = "banner" | "product";
 
+function parseProductSourceReason(value: unknown): ProductSourceReason | undefined {
+  if (
+    value === "supabase_not_configured" ||
+    value === "supabase_request_failed" ||
+    value === "supabase_empty_result"
+  ) {
+    return value;
+  }
+
+  return undefined;
+}
+
 export default function AdminProducts({
   initialProducts,
+  initialProductSource,
   initialBannerSettings,
   initialDatabaseConfigured,
   initialStorageStatus
@@ -43,6 +61,7 @@ export default function AdminProducts({
   const [spreadsheetMessage, setSpreadsheetMessage] = useState("");
   const [spreadsheetErrors, setSpreadsheetErrors] = useState<string[]>([]);
   const [databaseConfigured, setDatabaseConfigured] = useState(initialDatabaseConfigured);
+  const [productSource, setProductSource] = useState(initialProductSource);
   const [storageStatus, setStorageStatus] = useState(initialStorageStatus);
   const [specsText, setSpecsText] = useState("{}");
   const [bannerForm, setBannerForm] = useState<HomeBannerSettings>({
@@ -140,6 +159,11 @@ export default function AdminProducts({
     const data = await readJsonResponse(response);
     setProducts(Array.isArray(data.products) ? (data.products.filter(Boolean) as Product[]) : []);
     setDatabaseConfigured(Boolean(data.databaseConfigured));
+    setProductSource({
+      source: data.source === "supabase" ? "supabase" : "fallback",
+      degraded: Boolean(data.degraded),
+      reason: parseProductSourceReason(data.reason)
+    });
   }
 
   async function exportSpreadsheet() {
@@ -568,8 +592,12 @@ export default function AdminProducts({
           </p>
         </div>
         <div className="admin-status-stack">
-          <div className={`db-pill ${databaseConfigured ? "ok" : ""}`}>
-            {databaseConfigured ? "Banco conectado" : "Usando dados de exemplo"}
+          <div className={`db-pill ${databaseConfigured && !productSource.degraded ? "ok" : ""}`}>
+            {productSource.degraded
+              ? productSource.source === "fallback"
+                ? "Fallback de produtos ativo"
+                : "Banco conectado sem produtos"
+              : "Banco conectado"}
           </div>
           <div className={`db-pill ${storageStatus.configured && storageStatus.bucketExists ? "ok" : ""}`}>
             {storageStatus.configured
