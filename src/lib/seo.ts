@@ -21,8 +21,6 @@ import {
 } from "@/lib/product-content";
 import type { Product, ProductCategory } from "@/types/product";
 
-export { categorySeoCopy } from "@/data/seo";
-
 type BreadcrumbItem = {
   name: string;
   url: string;
@@ -42,7 +40,7 @@ export function buildCanonicalMetadata(pathname: string) {
   } satisfies Partial<Metadata>;
 }
 
-export function shouldIndexProduct(product: Product) {
+function shouldIndexProduct(product: Product) {
   return !isDescriptionDuplicated(product.name, product.description);
 }
 

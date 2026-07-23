@@ -2,7 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-export const adminSessionCookieName = "scannertec_admin_session";
+const adminSessionCookieName = "scannertec_admin_session";
 
 const adminLoginWindowMs = 15 * 60 * 1000;
 const adminLoginMaxAttempts = 8;
