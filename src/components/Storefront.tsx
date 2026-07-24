@@ -10,6 +10,7 @@ import StoreHeader from "@/components/StoreHeader";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/SiteIcons";
 import {
   catalogPriceRanges,
+  matchesCatalogPriceFilter,
   storefrontAboutItems,
   storefrontAdvantages,
   storefrontCategoryOptions
@@ -39,6 +40,7 @@ const categories = storefrontCategoryOptions;
 const priceRanges = catalogPriceRanges;
 const aboutItems = storefrontAboutItems;
 const advantages = storefrontAdvantages;
+const catalogPageSize = 20;
 
 type Props = {
   initialProducts: Product[];
@@ -85,6 +87,7 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
   const [priceRange, setPriceRange] = useState("todos");
   const [brandFilter, setBrandFilter] = useState("todos");
   const [tagFilter, setTagFilter] = useState("todos");
+  const [catalogPagination, setCatalogPagination] = useState({ filterKey: "", count: catalogPageSize });
   const [slideIndex, setSlideIndex] = useState(0);
   const [featuredCarouselPaused, setFeaturedCarouselPaused] = useState(false);
   const desktopFeaturedTrackRef = useRef<HTMLDivElement | null>(null);
@@ -100,7 +103,6 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
   );
 
   const visibleProducts = useMemo(() => {
-    const selectedRange = priceRanges.find((range) => range.value === priceRange) || priceRanges[0];
     const normalizedSearch = normalizeSearchQuery(search);
 
     return products.filter((product) => {
@@ -112,16 +114,16 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
           .includes(normalizedSearch);
       const matchesBrand = brandFilter === "todos" || productBrand(product) === brandFilter;
       const matchesTag = tagFilter === "todos" || matchesProductUse(product, tagFilter);
-      const matchesPrice =
-        selectedRange.value === "consulta"
-          ? product.price === null
-          : product.price !== null &&
-            product.price >= selectedRange.min &&
-            product.price <= selectedRange.max;
+      const matchesPrice = matchesCatalogPriceFilter(product.price, priceRange);
 
       return matchesCategory && matchesSearch && matchesBrand && matchesTag && matchesPrice;
     });
   }, [brandFilter, filter, priceRange, products, search, tagFilter]);
+
+  const catalogFilterKey = [brandFilter, filter, priceRange, search, tagFilter].join("|");
+  const visibleCatalogCount =
+    catalogPagination.filterKey === catalogFilterKey ? catalogPagination.count : catalogPageSize;
+  const catalogProducts = visibleProducts.slice(0, visibleCatalogCount);
 
   const featuredProducts = useMemo(() => {
     const featured = products.filter((product) => product.featured);
@@ -378,22 +380,88 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
           desktopFeaturedTrackRef
         )}
 
-        <section className="section catalog-preview-section" aria-label="Prévia do catálogo">
+        <section className="section catalog-preview-section" aria-label="Catálogo completo">
           <div className="section-lead">
             <div>
-              <p className="eyebrow">Prévia do catálogo</p>
-              <h2>Equipamentos para a próxima etapa da oficina</h2>
-              <p>Uma seleção rápida para você comparar produtos e abrir os detalhes completos quando encontrar o equipamento certo.</p>
+              <p className="eyebrow">Catálogo completo</p>
+              <h2>Todos os equipamentos ScannerTec</h2>
             </div>
             <Link className="catalog-preview-link" href="/buscar">
-              Ver catálogo completo
+              Abrir busca avançada
             </Link>
           </div>
+
+          <div className="catalog-tools catalog-complete-filters" aria-label="Filtros do catálogo completo">
+            <label>
+              <span>Categoria</span>
+              <select value={filter} onChange={(event) => setFilter(event.target.value as ProductCategory | "todos")}>
+                {categories.map((category) => (
+                  <option key={category.value} value={category.value}>
+                    {category.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Preço</span>
+              <select value={priceRange} onChange={(event) => setPriceRange(event.target.value)}>
+                {priceRanges.map((range) => (
+                  <option key={range.value} value={range.value}>
+                    {range.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Marca</span>
+              <select value={brandFilter} onChange={(event) => setBrandFilter(event.target.value)}>
+                <option value="todos">Todas as marcas</option>
+                {brandOptions.map((brand) => (
+                  <option key={brand} value={brand}>
+                    {brand}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="catalog-meta catalog-complete-meta">
+            <strong>{visibleProducts.length}</strong>
+            <span>produto(s) ativo(s)</span>
+            <small>
+              Exibindo {catalogProducts.length} de {visibleProducts.length}
+            </small>
+          </div>
+
           <div className="catalog-preview-grid">
-            {products.slice(0, 20).map((product) => (
-              <ProductCard compact key={`preview-${product.id}`} product={product} onPrimaryAction={handlePrimaryAction} />
+            {catalogProducts.map((product) => (
+              <ProductCard compact key={`catalog-${product.id}`} product={product} onPrimaryAction={handlePrimaryAction} />
             ))}
           </div>
+
+          {catalogProducts.length < visibleProducts.length ? (
+            <div className="catalog-load-more">
+              <button
+                className="btn btn-secondary"
+                type="button"
+                onClick={() =>
+                  setCatalogPagination({
+                    filterKey: catalogFilterKey,
+                    count: visibleCatalogCount + catalogPageSize
+                  })
+                }
+              >
+                Carregar mais produtos
+              </button>
+            </div>
+          ) : null}
+
+          {!visibleProducts.length ? (
+            <div className="empty-results">
+              <strong>Nenhum produto encontrado.</strong>
+              <span>Escolha outra categoria, marca ou faixa de preço.</span>
+            </div>
+          ) : null}
         </section>
 
         <section className="section" id="catalogo">

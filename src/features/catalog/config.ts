@@ -10,6 +10,14 @@ export const catalogPriceRanges = [
   { label: "Sob consulta", value: "consulta", min: 0, max: 0 }
 ] as const;
 
+export function matchesCatalogPriceFilter(price: number | null, rangeValue: string) {
+  if (rangeValue === "todos") return true;
+  if (rangeValue === "consulta") return price === null;
+
+  const range = catalogPriceRanges.find((item) => item.value === rangeValue) || catalogPriceRanges[0];
+  return price !== null && price >= range.min && price <= range.max;
+}
+
 export const storefrontCategoryOptions: Array<{ label: string; value: ProductCategory | "todos" }> = [
   { label: "Todos os produtos", value: "todos" },
   ...productCategories.map((category) => ({ label: category.label, value: category.value }))

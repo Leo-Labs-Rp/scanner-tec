@@ -28,6 +28,7 @@ import { CloseIcon } from "@/components/SiteIcons";
 import StoreHeader from "@/components/StoreHeader";
 import {
   catalogPriceRanges,
+  matchesCatalogPriceFilter,
   categoryFilterLabels,
   storefrontCategoryOptions
 } from "@/features/catalog/config";
@@ -243,7 +244,6 @@ function CatalogExplorerContent({
 
   const visibleProducts = useMemo(() => {
     const normalizedQuery = normalizeSearchQuery(query);
-    const range = priceRanges.find((item) => item.value === priceRange) || priceRanges[0];
 
     return products.filter((product) => {
       const matchesQuery =
@@ -254,10 +254,7 @@ function CatalogExplorerContent({
       const matchesCategory = category === "todos" || product.category === category;
       const matchesBrand = brand === "todos" || productBrand(product) === brand;
       const matchesUse = useFilter === "todos" || matchesProductUse(product, useFilter);
-      const matchesPrice =
-        range.value === "consulta"
-          ? product.price === null
-          : product.price !== null && product.price >= range.min && product.price <= range.max;
+      const matchesPrice = matchesCatalogPriceFilter(product.price, priceRange);
 
       return matchesQuery && matchesCategory && matchesBrand && matchesUse && matchesPrice;
     });
