@@ -777,6 +777,24 @@
   border-radius: 2px;
   background: var(--bg-panel-alt);
   color: var(--text-secondary);
+  color-scheme: dark;
+}
+
+.storefront-home select option,
+.catalog-page select option {
+  background: var(--bg-panel-alt);
+  color: var(--text-primary);
+}
+
+.storefront-home select option:checked,
+.catalog-page select option:checked {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.storefront-home select option:disabled,
+.catalog-page select option:disabled {
+  color: var(--text-faint);
 }
 
 .storefront-home .catalog-meta strong {
