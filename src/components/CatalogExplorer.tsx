@@ -24,6 +24,7 @@ import { useMemo, useState } from "react";
 import CommercialFooter from "@/components/CommercialFooter";
 import CommercialOverlays from "@/components/CommercialOverlays";
 import ProductCard from "@/components/ProductCard";
+import { CloseIcon } from "@/components/SiteIcons";
 import StoreHeader from "@/components/StoreHeader";
 import {
   catalogPriceRanges,
@@ -367,11 +368,28 @@ function CatalogExplorerContent({
         </div>
       </section>
 
+      {mobileFiltersOpen ? (
+        <button
+          className="catalog-filter-backdrop"
+          type="button"
+          onClick={() => setMobileFiltersOpen(false)}
+          aria-label="Fechar filtros"
+        />
+      ) : null}
+
       <section className="catalog-page-layout">
         <aside className={`catalog-sidebar ${mobileFiltersOpen ? "open" : ""}`}>
           <div className="catalog-sidebar-title">
             <strong>Refinar catálogo</strong>
             <span>{categoryLabels[category]}</span>
+            <button
+              className="catalog-sidebar-close"
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              aria-label="Fechar filtros"
+            >
+              <CloseIcon />
+            </button>
           </div>
 
           <label>

@@ -322,7 +322,7 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
             <div className="product-page-actions">
               <button className="btn btn-primary product-page-action-primary" type="button" onClick={() => handlePrimaryAction(product)}>
                 <ListChecks className="fa-solid fa-list-check" aria-hidden="true" focusable="false" />
-                Adicionar à lista
+                Adicionar à lista de orçamento
               </button>
 
               <div className={`product-page-actions-grid ${productYoutubeUrl ? "has-video" : ""}`}>

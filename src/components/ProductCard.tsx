@@ -46,7 +46,10 @@ export default function ProductCard({
 
   return (
     <article className={cardClassName}>
-      <Link className="product-image" href={`/produto/${product.slug}`}>
+      <Link className="product-card-hitarea" href={`/produto/${product.slug}`} aria-label={`Ver produto ${productName}`}>
+        <span className="sr-only">Ver produto {productName}</span>
+      </Link>
+      <div className="product-image">
         {discount ? <span className="discount-badge">{discount}% OFF</span> : null}
         <Image
           src={imageUrl}
@@ -56,7 +59,7 @@ export default function ProductCard({
           style={{ objectFit: "contain" }}
           unoptimized={unoptimizedImage}
         />
-      </Link>
+      </div>
       <div className="product-body">
         <div className="product-meta-line">
           <span className="product-category">{formatCategoryLabel(product.category)}</span>
@@ -74,7 +77,7 @@ export default function ProductCard({
         <span className="stock product-stock-note">{product.stockStatus}</span>
         <div className="card-actions">
           <Link className="btn btn-secondary" href={`/produto/${product.slug}`}>
-            Ver produto
+            Ver produto →
           </Link>
           <button className="btn btn-primary btn-product-cta" type="button" onClick={() => onPrimaryAction(product)}>
             {primaryProductActionLabel(product)}

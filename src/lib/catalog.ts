@@ -201,7 +201,7 @@ export function discountPercent(product: Product) {
 
 export function primaryProductActionLabel(product?: Product) {
   void product;
-  return "Adicionar à lista";
+  return "Adicionar à lista de orçamento";
 }
 
 export function whatsappCtaLabel() {

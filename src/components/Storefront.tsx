@@ -66,6 +66,18 @@ function advanceShelfCarousel(track: HTMLDivElement | null) {
   track.scrollBy({ left: step, behavior: "smooth" });
 }
 
+function scrollShelf(track: HTMLDivElement | null, direction: -1 | 1) {
+  if (!track || track.clientWidth <= 0) return;
+
+  const firstCard = track.querySelector<HTMLElement>(".shelf-card");
+  if (!firstCard) return;
+
+  const styles = window.getComputedStyle(track);
+  const gap = Number.parseFloat(styles.columnGap || styles.gap || "0");
+  const step = firstCard.getBoundingClientRect().width + (Number.isFinite(gap) ? gap : 0);
+  track.scrollBy({ left: step * direction, behavior: "smooth" });
+}
+
 export default function Storefront({ initialProducts, initialBannerSettings }: Props) {
   const [products] = useState(initialProducts);
   const { handlePrimaryAction, headerProps, openContact, overlayProps, search } = useCommercialShell();
@@ -202,6 +214,16 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
           onMouseEnter={() => setFeaturedCarouselPaused(true)}
           onMouseLeave={() => setFeaturedCarouselPaused(false)}
         >
+          {shelfProducts.length > 1 ? (
+            <div className="shelf-controls" aria-label={`Navegar por ${title}`}>
+              <button type="button" onClick={() => scrollShelf(trackRef?.current || null, -1)} aria-label="Produtos anteriores">
+                <ChevronLeftIcon />
+              </button>
+              <button type="button" onClick={() => scrollShelf(trackRef?.current || null, 1)} aria-label="Próximos produtos">
+                <ChevronRightIcon />
+              </button>
+            </div>
+          ) : null}
           <div className="shelf-track product-carousel-track" ref={trackRef}>
             {shelfProducts.map((product) => (
               <div className="shelf-card" key={product.id}>
@@ -215,7 +237,7 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
   }
 
   return (
-    <>
+    <div className="storefront-home">
       <header className="site-header">
         <StoreHeader
           {...headerProps}
@@ -324,6 +346,16 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
             onMouseEnter={() => setFeaturedCarouselPaused(true)}
             onMouseLeave={() => setFeaturedCarouselPaused(false)}
           >
+            {featuredProducts.length > 1 ? (
+              <div className="shelf-controls" aria-label="Navegar pelos produtos em destaque">
+                <button type="button" onClick={() => scrollShelf(mobileFeaturedTrackRef.current, -1)} aria-label="Produtos anteriores">
+                  <ChevronLeftIcon />
+                </button>
+                <button type="button" onClick={() => scrollShelf(mobileFeaturedTrackRef.current, 1)} aria-label="Próximos produtos">
+                  <ChevronRightIcon />
+                </button>
+              </div>
+            ) : null}
             <div className="shelf-track mobile-home-track product-carousel-track" ref={mobileFeaturedTrackRef}>
               {featuredProducts.slice(0, 8).map((product) => (
                 <div className="shelf-card" key={`mobile-${product.id}`}>
@@ -345,6 +377,24 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
           "desktop-home-shelf",
           desktopFeaturedTrackRef
         )}
+
+        <section className="section catalog-preview-section" aria-label="Prévia do catálogo">
+          <div className="section-lead">
+            <div>
+              <p className="eyebrow">Prévia do catálogo</p>
+              <h2>Equipamentos para a próxima etapa da oficina</h2>
+              <p>Uma seleção rápida para você comparar produtos e abrir os detalhes completos quando encontrar o equipamento certo.</p>
+            </div>
+            <Link className="catalog-preview-link" href="/buscar">
+              Ver catálogo completo
+            </Link>
+          </div>
+          <div className="catalog-preview-grid">
+            {products.slice(0, 20).map((product) => (
+              <ProductCard compact key={`preview-${product.id}`} product={product} onPrimaryAction={handlePrimaryAction} />
+            ))}
+          </div>
+        </section>
 
         <section className="section" id="catalogo">
           <div className="catalog-header">
@@ -494,6 +544,6 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
         ]}
         variant="full"
       />
-    </>
+    </div>
   );
 }
