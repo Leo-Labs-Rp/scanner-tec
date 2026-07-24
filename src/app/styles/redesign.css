@@ -1618,4 +1618,10 @@
   body.pdp-sticky-cta-visible .floating-actions {
     bottom: calc(88px + env(safe-area-inset-bottom));
   }
+
+  body.pdp-sticky-cta-visible .floating-actions .floating-whatsapp {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
