@@ -22,8 +22,6 @@ import {
   businessHours,
   buildProductFloatingMessage,
   formatCategoryLabel,
-  formatTagLabel,
-  matchesProductUse,
   productBrand,
   productTags,
   transparentLogoUrl,
@@ -86,7 +84,6 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
   const [filter, setFilter] = useState<ProductCategory | "todos">("todos");
   const [priceRange, setPriceRange] = useState("todos");
   const [brandFilter, setBrandFilter] = useState("todos");
-  const [tagFilter, setTagFilter] = useState("todos");
   const [catalogPagination, setCatalogPagination] = useState({ filterKey: "", count: catalogPageSize });
   const [slideIndex, setSlideIndex] = useState(0);
   const [featuredCarouselPaused, setFeaturedCarouselPaused] = useState(false);
@@ -94,11 +91,6 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
   const mobileFeaturedTrackRef = useRef<HTMLDivElement | null>(null);
   const brandOptions = useMemo(
     () => Array.from(new Set(products.map(productBrand))).sort((a, b) => a.localeCompare(b)),
-    [products]
-  );
-
-  const tagOptions = useMemo(
-    () => Array.from(new Set(products.flatMap(productTags))).sort((a, b) => a.localeCompare(b)),
     [products]
   );
 
@@ -113,14 +105,13 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
           .toLowerCase()
           .includes(normalizedSearch);
       const matchesBrand = brandFilter === "todos" || productBrand(product) === brandFilter;
-      const matchesTag = tagFilter === "todos" || matchesProductUse(product, tagFilter);
       const matchesPrice = matchesCatalogPriceFilter(product.price, priceRange);
 
-      return matchesCategory && matchesSearch && matchesBrand && matchesTag && matchesPrice;
+      return matchesCategory && matchesSearch && matchesBrand && matchesPrice;
     });
-  }, [brandFilter, filter, priceRange, products, search, tagFilter]);
+  }, [brandFilter, filter, priceRange, products, search]);
 
-  const catalogFilterKey = [brandFilter, filter, priceRange, search, tagFilter].join("|");
+  const catalogFilterKey = [brandFilter, filter, priceRange, search].join("|");
   const visibleCatalogCount =
     catalogPagination.filterKey === catalogFilterKey ? catalogPagination.count : catalogPageSize;
   const catalogProducts = visibleProducts.slice(0, visibleCatalogCount);
@@ -380,7 +371,7 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
           desktopFeaturedTrackRef
         )}
 
-        <section className="section catalog-preview-section" aria-label="Catálogo completo">
+        <section className="section catalog-preview-section" id="catalogo" aria-label="Catálogo completo">
           <div className="section-lead">
             <div>
               <p className="eyebrow">Catálogo completo</p>
@@ -460,82 +451,6 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
             <div className="empty-results">
               <strong>Nenhum produto encontrado.</strong>
               <span>Escolha outra categoria, marca ou faixa de preço.</span>
-            </div>
-          ) : null}
-        </section>
-
-        <section className="section" id="catalogo">
-          <div className="catalog-header">
-            <div>
-              <p className="eyebrow">Catálogo</p>
-              <h2>Encontre o equipamento ideal</h2>
-              <p>
-                Pesquise por nome, filtre por categoria ou faixa de preço e monte uma lista para atendimento direto com o vendedor.
-              </p>
-            </div>
-          </div>
-
-          <div className="catalog-tools" aria-label="Filtros do catálogo">
-            <label>
-              <span>Categoria</span>
-              <select value={filter} onChange={(event) => setFilter(event.target.value as ProductCategory | "todos")}>
-                {categories.map((category) => (
-                  <option key={category.value} value={category.value}>
-                    {category.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Preço</span>
-              <select value={priceRange} onChange={(event) => setPriceRange(event.target.value)}>
-                {priceRanges.map((range) => (
-                  <option key={range.value} value={range.value}>
-                    {range.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Marca</span>
-              <select value={brandFilter} onChange={(event) => setBrandFilter(event.target.value)}>
-                <option value="todos">Todas as marcas</option>
-                {brandOptions.map((brand) => (
-                  <option key={brand} value={brand}>
-                    {brand}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Uso</span>
-              <select value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}>
-                <option value="todos">Todos os usos</option>
-                {tagOptions.map((tag) => (
-                  <option key={tag} value={tag}>
-                    {formatTagLabel(tag)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="catalog-meta">
-            <strong>{visibleProducts.length}</strong>
-            <span>produto(s) encontrado(s)</span>
-            <small>Adicione os itens à lista e envie um único pedido pelo WhatsApp.</small>
-          </div>
-
-          <div className="catalog-grid">
-            {visibleProducts.map((product) => (
-              <ProductCard key={product.id} product={product} showDescription onPrimaryAction={handlePrimaryAction} />
-            ))}
-          </div>
-
-          {!visibleProducts.length ? (
-            <div className="empty-results">
-              <strong>Nenhum produto encontrado.</strong>
-              <span>Limpe a busca ou escolha outra faixa de preço.</span>
             </div>
           ) : null}
         </section>
