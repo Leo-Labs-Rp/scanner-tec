@@ -116,7 +116,7 @@ export default function StoreHeader({
               <span className="action-icon" aria-hidden="true">
                 <QuoteListIcon />
               </span>
-              <span className="header-action-label">Lista de orçamento</span>
+              <span className="header-action-label">Orçamento</span>
               <strong>{cartItems}</strong>
             </button>
 
@@ -130,7 +130,7 @@ export default function StoreHeader({
               <span className="action-icon youtube" aria-hidden="true">
                 <YoutubeIcon />
               </span>
-              <span className="header-action-label">Canal</span>
+              <span className="header-action-label">YouTube</span>
             </a>
 
             <button
