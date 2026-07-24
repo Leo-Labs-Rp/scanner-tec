@@ -1,0 +1,16 @@
+:root {
+  --bg-base: #101010;
+  --bg-page: #141414;
+  --bg-panel: #1a1a1a;
+  --bg-panel-alt: #1e1e1e;
+  --bg-topline: #0b0b0b;
+  --border: #262626;
+  --border-strong: #333333;
+  --accent: #e2231a;
+  --text-primary: #ffffff;
+  --text-secondary: #eaeaea;
+  --text-muted: #999999;
+  --text-faint: #7a7a78;
+  --font-heading: "Oswald", "Arial Narrow", Arial, sans-serif;
+  --font-body: "Inter", Arial, Helvetica, sans-serif;
+}

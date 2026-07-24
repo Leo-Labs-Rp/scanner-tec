@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { CartIcon, ContactIcon, YoutubeIcon } from "@/components/SiteIcons";
+import { ContactIcon, MenuIcon, QuoteListIcon, YoutubeIcon } from "@/components/SiteIcons";
 import {
   businessCity,
   businessHours,
@@ -53,8 +53,6 @@ export default function StoreHeader({
   searchValue,
   selectedCategory
 }: Props) {
-  void onToggleMobileMenu;
-
   return (
     <>
       <div className="info-bar">
@@ -102,30 +100,55 @@ export default function StoreHeader({
           </form>
 
           <div className="header-actions">
-            <button type="button" onClick={onContactClick} aria-label="Abrir contato com a equipe">
+            <button className="header-action header-contact-action" type="button" onClick={onContactClick}>
               <span className="action-icon" aria-hidden="true">
                 <ContactIcon />
               </span>
+              <span className="header-action-label">Contato</span>
             </button>
 
-            <button type="button" onClick={onOpenCart} aria-label={`Abrir lista com ${cartItems} itens`}>
+            <button
+              className="header-action header-quote-action"
+              type="button"
+              onClick={onOpenCart}
+              aria-label={`Abrir lista de orçamento com ${cartItems} itens`}
+            >
               <span className="action-icon" aria-hidden="true">
-                <CartIcon />
+                <QuoteListIcon />
               </span>
+              <span className="header-action-label">Lista de orçamento</span>
               <strong>{cartItems}</strong>
             </button>
 
-            <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" aria-label="Ver demonstrações no YouTube">
+            <a
+              className="header-action header-youtube-action"
+              href={youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Ver demonstrações no YouTube"
+            >
               <span className="action-icon youtube" aria-hidden="true">
                 <YoutubeIcon />
               </span>
+              <span className="header-action-label">Canal</span>
             </a>
+
+            <button
+              className="menu-toggle"
+              type="button"
+              onClick={onToggleMobileMenu}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="store-category-nav"
+              aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+            >
+              <MenuIcon />
+            </button>
           </div>
         </div>
 
-        <p className="header-cart-hint">Monte sua lista e avance pelo WhatsApp ou pagamento.</p>
+        <p className="header-cart-hint">Monte sua lista e envie um pedido organizado pelo WhatsApp.</p>
 
-        <div className={`category-nav ${mobileMenuOpen ? "open" : ""}`} aria-label="Categorias">
+        <div id="store-category-nav" className={`category-nav ${mobileMenuOpen ? "open" : ""}`} aria-label="Categorias">
           <Link className={catalogActive ? "active" : ""} href={catalogHref}>
             {catalogLabel}
           </Link>

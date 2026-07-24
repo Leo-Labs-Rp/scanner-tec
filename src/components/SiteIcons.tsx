@@ -1,6 +1,8 @@
 import {
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
+  Menu,
   MessageCircle,
   ShoppingCart,
   Trash2,
@@ -35,6 +37,14 @@ export function ContactIcon(props: IconProps) {
 
 export function CartIcon(props: IconProps) {
   return <LocalIcon Icon={ShoppingCart} legacyClassName="fa-solid fa-cart-shopping" {...props} />;
+}
+
+export function QuoteListIcon(props: IconProps) {
+  return <LocalIcon Icon={ClipboardList} legacyClassName="fa-solid fa-clipboard-list" {...props} />;
+}
+
+export function MenuIcon(props: IconProps) {
+  return <LocalIcon Icon={Menu} legacyClassName="fa-solid fa-bars" {...props} />;
 }
 
 export function YoutubeIcon(props: IconProps) {
