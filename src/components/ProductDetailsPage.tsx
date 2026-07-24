@@ -109,9 +109,7 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
   const { handlePrimaryAction, headerProps, overlayProps } = useCommercialShell();
   const [selectedImage, setSelectedImage] = useState(initialImage);
   const [stickyCtaVisible, setStickyCtaVisible] = useState(false);
-  const [desktopStickyCtaVisible, setDesktopStickyCtaVisible] = useState(false);
   const purchaseBlockRef = useRef<HTMLDivElement>(null);
-  const summaryPurchaseRef = useRef<HTMLDivElement>(null);
   const selectedImageUnoptimized = shouldUseUnoptimizedImage(selectedImage);
   const parsedDetail = useMemo(
     () => parseProductDetailContent(product.detail || product.description),
@@ -195,43 +193,8 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
     return () => document.body.classList.remove("pdp-sticky-cta-visible");
   }, [stickyCtaVisible]);
 
-  useEffect(() => {
-    const summaryPurchase = summaryPurchaseRef.current;
-    if (!summaryPurchase) return;
-
-    const updateDesktopStickyCta = () => {
-      setDesktopStickyCtaVisible(summaryPurchase.getBoundingClientRect().top < 70);
-    };
-
-    if (typeof IntersectionObserver === "undefined") {
-      updateDesktopStickyCta();
-      window.addEventListener("scroll", updateDesktopStickyCta, { passive: true });
-      window.addEventListener("resize", updateDesktopStickyCta);
-
-      return () => {
-        window.removeEventListener("scroll", updateDesktopStickyCta);
-        window.removeEventListener("resize", updateDesktopStickyCta);
-      };
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const isPastStickyOffset = entry.boundingClientRect.top < 70;
-        setDesktopStickyCtaVisible(isPastStickyOffset && (!entry.isIntersecting || entry.intersectionRatio < 1));
-      },
-      { rootMargin: "-70px 0px 0px", threshold: [0, 1] }
-    );
-
-    observer.observe(summaryPurchase);
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <main
-      className={`catalog-page product-page ${stickyCtaVisible ? "has-sticky-cta" : ""} ${
-        desktopStickyCtaVisible ? "has-desktop-sticky-cta" : ""
-      }`}
-    >
+    <main className={`catalog-page product-page ${stickyCtaVisible ? "has-sticky-cta" : ""}`}>
       <StoreHeader
         {...headerProps}
         aboutHref="/sobre"
@@ -460,7 +423,7 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
             <p>
               A equipe pode confirmar aplicação, disponibilidade, condição comercial, frete e retirada para este produto.
             </p>
-            <div className="product-summary-purchase" ref={summaryPurchaseRef}>
+          <div className="product-summary-purchase">
               <div className="product-summary-price">
                 <span>Preço</span>
                 <strong>{formatCurrency(product.price)}</strong>
@@ -520,13 +483,8 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
         whatsappHref={whatsappUrl(buildProductFloatingMessage(product))}
       />
 
-      {stickyCtaVisible || desktopStickyCtaVisible ? (
-        <aside
-          className={`product-sticky-cta ${stickyCtaVisible ? "is-mobile-visible" : ""} ${
-            desktopStickyCtaVisible ? "is-desktop-visible" : ""
-          }`}
-          aria-label="Atendimento rápido do produto"
-        >
+      {stickyCtaVisible ? (
+        <aside className="product-sticky-cta is-mobile-visible" aria-label="Atendimento rápido do produto">
           <div>
             <span>Preço</span>
             <strong>{formatCurrency(product.price)}</strong>

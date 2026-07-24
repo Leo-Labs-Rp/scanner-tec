@@ -862,10 +862,20 @@
 }
 
 .catalog-page .catalog-sidebar {
-  position: sticky;
-  top: 18px;
+  position: static;
   gap: 14px;
   padding: 16px;
+}
+
+.catalog-page .product-section-nav,
+.catalog-page .product-page-side {
+  position: static;
+}
+
+@media (min-width: 701px) {
+  .catalog-page .product-sticky-cta {
+    display: none;
+  }
 }
 
 .catalog-page .catalog-sidebar-title {
