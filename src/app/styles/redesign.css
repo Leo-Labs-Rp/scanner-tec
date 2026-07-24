@@ -1482,3 +1482,108 @@
     padding: 30px 12px;
   }
 }
+
+.floating-actions {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+
+.floating-actions .floating-action {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: 132px;
+  min-width: 132px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+  color: #ffffff;
+  padding: 0 14px;
+  font-family: var(--font-heading);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+  cursor: pointer;
+}
+
+.floating-actions .floating-action:hover,
+.floating-actions .floating-action:focus-visible {
+  border-color: rgba(255, 255, 255, 0.46);
+  transform: translateX(-2px);
+}
+
+.floating-actions .floating-action svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  color: currentColor;
+  font-size: 20px;
+}
+
+.floating-actions .floating-whatsapp {
+  background: #168f48;
+}
+
+.floating-actions .floating-quote {
+  background: var(--accent);
+}
+
+.floating-actions .floating-youtube {
+  background: #b31217;
+}
+
+.floating-actions .floating-quote strong {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--bg-page);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #111111;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+}
+
+@media (max-width: 600px) {
+  .floating-actions {
+    right: 14px;
+    bottom: 14px;
+    gap: 9px;
+  }
+
+  .floating-actions .floating-action {
+    width: 50px;
+    min-width: 50px;
+    height: 50px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .floating-actions .floating-action span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  body.pdp-sticky-cta-visible .floating-actions {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}

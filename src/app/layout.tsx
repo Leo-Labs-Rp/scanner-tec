@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import FloatingWhatsApp from "@/components/FloatingWhatsApp";
+import FloatingActions from "@/components/FloatingActions";
 import { productionUrl, shareLogoUrl } from "@/lib/catalog";
 import { buildOrganizationSchema } from "@/lib/seo";
 import "./globals.css";
@@ -46,7 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
         />
         {children}
-        <FloatingWhatsApp />
+        <FloatingActions />
       </body>
     </html>
   );

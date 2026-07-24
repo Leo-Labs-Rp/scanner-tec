@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCheckoutFlow } from "@/hooks/useCheckoutFlow";
 import { useQuoteCart } from "@/hooks/useQuoteCart";
+import { openQuoteCartEventName } from "@/lib/events";
 import type { CartItem, Product } from "@/types/product";
 
 export type CommercialOverlayProps = {
@@ -28,6 +29,12 @@ export function useCommercialShell(initialSearch = "") {
   const { checkout, checkoutError, isCheckingOut, resetCheckoutError } = useCheckoutFlow(
     cart.map((item) => ({ id: item.id, quantity: item.quantity }))
   );
+
+  useEffect(() => {
+    const openQuoteCart = () => setCartOpen(true);
+    window.addEventListener(openQuoteCartEventName, openQuoteCart);
+    return () => window.removeEventListener(openQuoteCartEventName, openQuoteCart);
+  }, []);
 
   function submitSearch() {
     const trimmedSearch = search.trim();
