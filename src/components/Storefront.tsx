@@ -20,15 +20,11 @@ import {
   aboutPageUrl,
   businessCity,
   businessHours,
-  buildProductFloatingMessage,
-  formatCategoryLabel,
   productBrand,
   productTags,
   transparentLogoUrl,
-  whatsappCtaLabel,
   youtubeUrl
 } from "@/lib/catalog";
-import { whatsappDirectUrl, whatsappUrl } from "@/lib/whatsapp";
 import { shouldUseUnoptimizedImage } from "@/lib/image";
 import { normalizeSearchQuery } from "@/lib/text";
 import type { Product, ProductCategory } from "@/types/product";
@@ -255,49 +251,9 @@ export default function Storefront({ initialProducts, initialBannerSettings }: P
               unoptimized={shouldUseUnoptimizedImage(currentSlide.imageUrl)}
             />
             <div className="banner-content">
-              <p className="eyebrow">
-                {currentSlide.eyebrow ||
-                  (currentSlide.linkedProduct
-                    ? formatCategoryLabel(currentSlide.linkedProduct.category)
-                    : "ScannerTec")}
-              </p>
               <h1>
                 {currentSlide.title || "Scanners e equipamentos automotivos para oficina com atendimento consultivo"}
               </h1>
-              <p>
-                {currentSlide.description ||
-                  currentSlide.linkedProduct?.description ||
-                  "Linha profissional de scanners, máquinas, manômetros e equipamentos para oficinas, auto centers e reparadores."}
-              </p>
-              {currentSlide.linkedProduct ? (
-                <div className="banner-actions">
-                  <Link className="btn btn-primary" href={`/produto/${currentSlide.linkedProduct.slug}`}>
-                    Ver produto
-                  </Link>
-                  <a
-                    className="btn btn-secondary"
-                    href={whatsappUrl(buildProductFloatingMessage(currentSlide.linkedProduct))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {whatsappCtaLabel()}
-                  </a>
-                </div>
-              ) : (
-                <div className="banner-actions">
-                  <Link className="btn btn-primary" href="/buscar">
-                    Ver catálogo
-                  </Link>
-                  <a className="btn btn-secondary" href={whatsappDirectUrl()} target="_blank" rel="noopener noreferrer">
-                    {whatsappCtaLabel()}
-                  </a>
-                </div>
-              )}
-              <div className="banner-proof-strip" aria-label="Diferenciais comerciais">
-                <span>Atendimento consultivo</span>
-                <span>Envio ou retirada</span>
-                <span>Suporte para escolha</span>
-              </div>
             </div>
             {bannerSlides.length > 1 ? (
               <div className="banner-controls">

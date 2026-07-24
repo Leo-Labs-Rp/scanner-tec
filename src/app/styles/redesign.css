@@ -71,13 +71,13 @@
 .storefront-home .store-header-main,
 .catalog-page .store-header-main {
   width: min(1480px, calc(100% - 64px));
-  min-height: 92px;
+  min-height: 74px;
   display: grid;
-  grid-template-columns: minmax(220px, 280px) minmax(360px, 1fr) auto;
+  grid-template-columns: minmax(190px, 230px) minmax(360px, 1fr) auto;
   align-items: center;
-  gap: 22px;
+  gap: 18px;
   margin: 0 auto;
-  padding: 14px 0;
+  padding: 8px 0;
 }
 
 .storefront-home .store-brand,
@@ -87,7 +87,7 @@
 
 .storefront-home .brand-logo-wordmark,
 .catalog-page .brand-logo-wordmark {
-  width: min(100%, 260px);
+  width: min(100%, 220px);
 }
 
 .storefront-home .header-search,
@@ -112,7 +112,7 @@
 .catalog-page .header-search input {
   width: 100%;
   min-width: 0;
-  min-height: 42px;
+  min-height: 40px;
   border: 1px solid var(--border-strong);
   border-radius: 2px;
   background: var(--bg-panel-alt);
@@ -138,8 +138,8 @@
   top: auto;
   right: auto;
   transform: none;
-  height: 42px;
-  min-height: 42px;
+  height: 40px;
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -168,8 +168,8 @@
 .catalog-page .menu-toggle {
   width: auto;
   min-width: 44px;
-  height: 42px;
-  min-height: 42px;
+  height: 40px;
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -273,6 +273,7 @@
 .storefront-home .category-nav,
 .catalog-page .category-nav {
   width: min(1180px, calc(100% - 48px));
+  min-height: 40px;
   display: flex;
   align-items: stretch;
   gap: 0;
@@ -293,7 +294,7 @@
 .catalog-page .category-nav a,
 .storefront-home .category-nav button,
 .catalog-page .category-nav button {
-  min-height: 42px;
+  min-height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -411,7 +412,7 @@
 }
 
 .storefront-home .banner-carousel {
-  min-height: 360px;
+  min-height: 260px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-base);
 }
@@ -436,13 +437,13 @@
 
 .storefront-home .banner-content {
   width: min(1180px, calc(100% - 48px));
-  gap: 12px;
-  padding: 46px 0 56px;
+  gap: 0;
+  padding: 26px 0 30px;
 }
 
 .storefront-home .banner-content h1 {
-  max-width: 650px;
-  font-size: clamp(2.2rem, 5vw, 4rem);
+  max-width: 900px;
+  font-size: clamp(2.1rem, 4vw, 3.35rem);
   line-height: 1.02;
   text-transform: uppercase;
 }
@@ -1578,17 +1579,17 @@
   position: relative;
   right: auto;
   bottom: auto;
-  width: 164px;
-  min-width: 164px;
+  width: 52px;
+  min-width: 52px;
   height: 52px;
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
+  justify-content: center;
+  gap: 0;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 3px;
   color: #ffffff;
-  padding: 0 16px;
+  padding: 0;
   font-family: var(--font-heading);
   font-size: 0.8rem;
   font-weight: 600;
@@ -1613,14 +1614,16 @@
 }
 
 .floating-actions .floating-action span {
-  min-width: 0;
-  display: inline;
-  flex: 1;
-  text-align: left;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 .floating-actions .floating-whatsapp span {
-  display: inline;
+  display: block;
 }
 
 .floating-actions .floating-whatsapp {
@@ -1641,10 +1644,10 @@
 
 .floating-actions .floating-quote strong {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  min-width: 20px;
-  height: 20px;
+  top: -6px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
   display: grid;
   place-items: center;
   border: 0;
@@ -1669,15 +1672,6 @@
     height: 50px;
     justify-content: center;
     padding: 0;
-  }
-
-  .floating-actions .floating-action span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
   }
 
   body.pdp-sticky-cta-visible .floating-actions {

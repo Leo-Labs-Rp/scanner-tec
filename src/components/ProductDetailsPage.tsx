@@ -123,25 +123,33 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
     normalizeComparableCopy(applications) === normalizeComparableCopy(product.detail || product.description);
 
   const sourceSpecEntries = Object.entries(product.specs || {}).filter(([, value]) => Boolean(value));
-  const findSourceSpec = (label: string) =>
-    sourceSpecEntries.find(([currentLabel]) => normalizeSpecLabel(currentLabel) === normalizeSpecLabel(label))?.[1];
+  const hiddenProductSpecLabels = new Set([
+    "categoria",
+    "categoria original",
+    "categoria principal",
+    "grupo",
+    "grupo original"
+  ]);
+  const visibleSourceSpecEntries = sourceSpecEntries.filter(
+    ([label]) => !hiddenProductSpecLabels.has(normalizeSpecLabel(label))
+  );
+  const visibleParsedTechnicalSpecs = parsedDetail.technicalSpecs.filter(
+    ([label]) => !hiddenProductSpecLabels.has(normalizeSpecLabel(label))
+  );
   const specEntries = uniqueSpecEntries([
     ["Nome do produto", productName],
     ["Marca", productBrand(product)],
-    ["Categoria", formatCategoryLabel(product.category)],
     ["SKU", product.sku],
-    ["Grupo original", findSourceSpec("Grupo original")],
-    ["Categoria original", findSourceSpec("Categoria principal")],
     ["Usos", productTagsList.map(formatTagLabel).join(", ") || "Sob consulta"],
     ["Condição comercial", product.stockStatus],
     ["Condição de pagamento", product.paymentInfo || product.paymentNote || priceOrCondition],
     ["Atendimento", businessHours],
-    ...sourceSpecEntries,
-    ...parsedDetail.technicalSpecs
+    ...visibleSourceSpecEntries,
+    ...visibleParsedTechnicalSpecs
   ]);
   const quickSpecs = uniqueSpecEntries([
-    ...parsedDetail.technicalSpecs.filter(([label]) => normalizeSpecLabel(label) !== "marca"),
-    ...sourceSpecEntries.filter(([label]) => !/observação|condição de pagamento/i.test(label))
+    ...visibleParsedTechnicalSpecs.filter(([label]) => normalizeSpecLabel(label) !== "marca"),
+    ...visibleSourceSpecEntries.filter(([label]) => !/observação|condição de pagamento/i.test(label))
   ]).slice(0, 5);
   const productDisplayLine =
     product.fullName && product.fullName.trim() && product.fullName.trim() !== productName
