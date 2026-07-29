@@ -6,7 +6,6 @@ const defaultLogoUrl = "/assets/scannertec-logo-transparent.png";
 
 type ProductShareArtworkInput = {
   imageUrl: string;
-  paymentCondition: string;
   price: number | null;
   productName: string;
   slug: string;
@@ -372,14 +371,7 @@ export async function generateProductShareImage(
   context.font = `700 66px ${theme.headingFont}`;
   context.fillText(formatCurrency(input.price), 96, pricePanelTop + 78);
   context.font = `500 29px ${theme.bodyFont}`;
-  const paymentCondition = input.paymentCondition || "Consulte condições";
-  context.fillText(
-    context.measureText(paymentCondition).width <= 888
-      ? paymentCondition
-      : truncateLine(context, paymentCondition, 888),
-    96,
-    pricePanelTop + 132
-  );
+  context.fillText("Consulte condições", 96, pricePanelTop + 132);
 
   const footerTop = 1740;
   context.fillStyle = "#101010";

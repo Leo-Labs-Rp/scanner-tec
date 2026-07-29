@@ -9,7 +9,6 @@ import {
 
 type ProductShareButtonProps = {
   imageUrl: string;
-  paymentCondition: string;
   price: number | null;
   productName: string;
   slug: string;
@@ -36,7 +35,6 @@ function isShareCancelled(error: unknown) {
 
 export default function ProductShareButton({
   imageUrl,
-  paymentCondition,
   price,
   productName,
   slug,
@@ -62,7 +60,6 @@ export default function ProductShareButton({
     try {
       const image = await generateProductShareImage({
         imageUrl,
-        paymentCondition,
         price,
         productName,
         slug,

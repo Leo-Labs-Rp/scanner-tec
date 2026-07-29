@@ -310,7 +310,6 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
 
                 <ProductShareButton
                   imageUrl={selectedImage}
-                  paymentCondition={priceOrCondition}
                   price={product.price}
                   productName={productName}
                   slug={product.slug}
