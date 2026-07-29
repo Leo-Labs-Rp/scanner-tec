@@ -72,8 +72,7 @@ function roundedRect(
   context.closePath();
 }
 
-function drawImageContained(
-  context: CanvasRenderingContext2D,
+function containedImageRect(
   image: HTMLImageElement,
   x: number,
   y: number,
@@ -84,13 +83,24 @@ function drawImageContained(
   const renderedWidth = image.naturalWidth * scale;
   const renderedHeight = image.naturalHeight * scale;
 
-  context.drawImage(
-    image,
-    x + (width - renderedWidth) / 2,
-    y + (height - renderedHeight) / 2,
-    renderedWidth,
-    renderedHeight
-  );
+  return {
+    height: renderedHeight,
+    width: renderedWidth,
+    x: x + (width - renderedWidth) / 2,
+    y: y + (height - renderedHeight) / 2
+  };
+}
+
+function drawImageContained(
+  context: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+) {
+  const rect = containedImageRect(image, x, y, width, height);
+  context.drawImage(image, rect.x, rect.y, rect.width, rect.height);
 }
 
 function loadCanvasImage(source: string, timeoutMs = 12000) {
@@ -288,10 +298,44 @@ export async function generateProductShareImage(
   context.stroke();
 
   if (productImage) {
+    const imageRect = containedImageRect(productImage, 118, 424, 844, 712);
+    const imageFramePadding = 22;
+    const imageFrame = {
+      height: imageRect.height + imageFramePadding * 2,
+      width: imageRect.width + imageFramePadding * 2,
+      x: imageRect.x - imageFramePadding,
+      y: imageRect.y - imageFramePadding
+    };
+
+    roundedRect(
+      context,
+      imageFrame.x,
+      imageFrame.y,
+      imageFrame.width,
+      imageFrame.height
+    );
+    context.fillStyle = theme.background;
+    context.fill();
+    context.strokeStyle = "#333333";
+    context.lineWidth = 2;
+    context.stroke();
+
     context.save();
-    roundedRect(context, 88, 394, 904, 772);
+    roundedRect(
+      context,
+      imageFrame.x,
+      imageFrame.y,
+      imageFrame.width,
+      imageFrame.height
+    );
     context.clip();
-    drawImageContained(context, productImage, 118, 424, 844, 712);
+    context.drawImage(
+      productImage,
+      imageRect.x,
+      imageRect.y,
+      imageRect.width,
+      imageRect.height
+    );
     context.restore();
   } else {
     drawProductPlaceholder(context, theme, 88, 394, 904, 772);
