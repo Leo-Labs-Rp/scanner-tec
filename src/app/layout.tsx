@@ -21,8 +21,7 @@ export const metadata: Metadata = {
         url: "/favicon-scannertec-v2.png",
         sizes: "96x96",
         type: "image/png"
-      },
-      { url: "/icon.svg", type: "image/svg+xml" }
+      }
     ],
     shortcut: ["/favicon-scannertec-v2.png"],
     apple: [
