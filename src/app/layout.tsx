@@ -16,9 +16,22 @@ export const metadata: Metadata = {
     google: "DbDNAY7UF8-LfxprHVMHA2bjj_Jd7avVACMQZoDA6XY"
   },
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
-    shortcut: ["/icon.svg"],
-    apple: ["/assets/scannertec-logo-transparent.png"]
+    icon: [
+      {
+        url: "/favicon-scannertec-v2.png",
+        sizes: "96x96",
+        type: "image/png"
+      },
+      { url: "/icon.svg", type: "image/svg+xml" }
+    ],
+    shortcut: ["/favicon-scannertec-v2.png"],
+    apple: [
+      {
+        url: "/apple-touch-icon-scannertec.png",
+        sizes: "180x180",
+        type: "image/png"
+      }
+    ]
   },
   openGraph: {
     title: "ScannerTec | Scanners automotivos e equipamentos para oficina",
