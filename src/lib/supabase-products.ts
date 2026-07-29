@@ -23,6 +23,7 @@ export type ProductSourceState = {
 
 export type ProductListResult = ProductSourceState & {
   products: Product[];
+  missingBrandProductIds?: string[];
 };
 
 const canonicalProductSlugs: Record<string, string> = {
@@ -361,6 +362,9 @@ export async function listProductsWithSource(
 
     const result: ProductListResult = {
       products: dbProducts(rows, includeInactive),
+      missingBrandProductIds: rows
+        .filter((row) => !row.brand?.trim())
+        .map((row) => row.id),
       source: "supabase",
       degraded: false
     };
