@@ -34,12 +34,20 @@ Use `.env.example` como modelo. Nao commite `.env.local`.
 ```bash
 PUBLIC_BASE_URL=http://localhost:3000
 ADMIN_TOKEN=troque-por-uma-senha-forte
+PROMOTIONAL_ARTS_ACCESS_CODE=troque-por-um-codigo-forte
 SUPABASE_URL=https://seu-projeto.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=sua-service-role-key
 MERCADO_PAGO_ACCESS_TOKEN=APP_USR_ou_TEST_token_aqui
 ```
 
 `MERCADO_PAGO_ACCESS_TOKEN` e opcional. Sem ele, ou quando algum produto estiver sem preco, o checkout cai para WhatsApp.
+
+## Gerador interno de artes
+
+A ferramenta fica em `/ferramentas/gerador-de-artes`, fora da navegacao e do sitemap. Configure
+`PROMOTIONAL_ARTS_ACCESS_CODE` para liberar o acesso. A sessao e salva em cookie HTTP-only por
+30 dias; imagens selecionadas e artes geradas permanecem somente no navegador e nao sao enviadas
+ao Supabase.
 
 ## Deploy na Vercel
 

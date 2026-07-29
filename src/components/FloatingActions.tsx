@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { QuoteListIcon, YoutubeIcon } from "@/components/SiteIcons";
 import { useQuoteCart } from "@/hooks/useQuoteCart";
 import { buildDefaultBudgetMessage, youtubeUrl } from "@/lib/catalog";
@@ -9,6 +10,7 @@ import { whatsappUrl } from "@/lib/whatsapp";
 
 export default function FloatingActions() {
   const { totalItems } = useQuoteCart();
+  const currentPathname = usePathname();
   const pathname = typeof window === "undefined" ? "" : window.location.pathname;
   const pageTitle =
     typeof document === "undefined" ? "" : document.title.replace(" | ScannerTec", "").trim();
@@ -24,6 +26,10 @@ export default function FloatingActions() {
           .filter(Boolean)
           .join("\n")
       : buildDefaultBudgetMessage();
+
+  if (currentPathname.startsWith("/ferramentas/")) {
+    return null;
+  }
 
   return (
     <nav className="floating-actions" aria-label="Atalhos de atendimento">

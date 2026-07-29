@@ -4,18 +4,39 @@ const storyWidth = 1080;
 const storyHeight = 1920;
 const defaultLogoUrl = "/assets/scannertec-logo-transparent.png";
 
-type ProductShareArtworkInput = {
+export const promotionalBadgeOptions = [
+  "",
+  "Promoção",
+  "Super Oferta",
+  "Últimas Unidades",
+  "Condição Especial"
+] as const;
+
+export type PromotionalBadge = (typeof promotionalBadgeOptions)[number];
+
+export type ShareArtworkInput = {
+  conditionText?: string;
+  filenameHint: string;
   imageUrl: string;
   price: number | null;
-  productName: string;
-  slug: string;
+  promotionalBadge?: PromotionalBadge;
+  supportingText?: string;
+  title: string;
+  websiteText?: string;
   whatsappDisplayNumber: string;
 };
 
-export type GeneratedProductShareImage = {
+export type GeneratedShareImage = {
   blob: Blob;
   filename: string;
-  usedProductImage: boolean;
+  usedSourceImage: boolean;
+};
+
+export type ShareDeliveryResult = "cancelled" | "downloaded" | "shared";
+
+type ShareDeliveryOptions = {
+  text?: string;
+  title: string;
 };
 
 type StoryTheme = {
@@ -229,6 +250,39 @@ function drawProductPlaceholder(
   context.restore();
 }
 
+function drawPromotionalBadge(
+  context: CanvasRenderingContext2D,
+  theme: StoryTheme,
+  label: PromotionalBadge
+) {
+  if (!label) return;
+
+  const text = label.toUpperCase();
+  context.save();
+  context.font = `700 30px ${theme.headingFont}`;
+  const width = Math.min(420, Math.max(260, context.measureText(text).width + 76));
+  const height = 78;
+  const x = 980 - width;
+  const y = 398;
+
+  context.shadowColor = "rgba(0, 0, 0, 0.42)";
+  context.shadowBlur = 22;
+  context.shadowOffsetY = 8;
+  roundedRect(context, x, y, width, height, 4);
+  context.fillStyle = theme.accent;
+  context.fill();
+  context.shadowColor = "transparent";
+  context.strokeStyle = theme.primaryText;
+  context.lineWidth = 3;
+  context.stroke();
+
+  context.fillStyle = theme.primaryText;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(text, x + width / 2, y + height / 2 + 1);
+  context.restore();
+}
+
 function canvasToBlob(canvas: HTMLCanvasElement) {
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
@@ -241,8 +295,8 @@ function canvasToBlob(canvas: HTMLCanvasElement) {
   });
 }
 
-function shareFilename(slug: string) {
-  const safeSlug = slug
+function shareFilename(filenameHint: string) {
+  const safeSlug = filenameHint
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
@@ -252,9 +306,9 @@ function shareFilename(slug: string) {
   return `scannertec-${safeSlug}.png`;
 }
 
-export async function generateProductShareImage(
-  input: ProductShareArtworkInput
-): Promise<GeneratedProductShareImage> {
+export async function generateShareImage(
+  input: ShareArtworkInput
+): Promise<GeneratedShareImage> {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
 
@@ -340,6 +394,8 @@ export async function generateProductShareImage(
     drawProductPlaceholder(context, theme, 88, 394, 904, 772);
   }
 
+  drawPromotionalBadge(context, theme, input.promotionalBadge || "");
+
   context.fillStyle = theme.accent;
   context.font = `700 25px ${theme.headingFont}`;
   context.textAlign = "left";
@@ -348,7 +404,7 @@ export async function generateProductShareImage(
 
   const title = fitProductTitle(
     context,
-    input.productName,
+    input.title,
     theme.headingFont,
     952
   );
@@ -361,7 +417,17 @@ export async function generateProductShareImage(
 
   const titleBottom =
     1328 + Math.max(0, title.lines.length - 1) * titleLineHeight;
-  const pricePanelTop = Math.max(1445, titleBottom + 42);
+  const supportingText = input.supportingText?.replace(/\s+/g, " ").trim() || "";
+  let contentBottom = titleBottom;
+
+  if (supportingText) {
+    context.fillStyle = theme.mutedText;
+    context.font = `600 28px ${theme.bodyFont}`;
+    context.fillText(supportingText, 64, titleBottom + 42);
+    contentBottom = titleBottom + 42;
+  }
+
+  const pricePanelTop = Math.max(1445, contentBottom + 42);
 
   roundedRect(context, 64, pricePanelTop, 952, 182);
   context.fillStyle = theme.accent;
@@ -371,7 +437,11 @@ export async function generateProductShareImage(
   context.font = `700 66px ${theme.headingFont}`;
   context.fillText(formatCurrency(input.price), 96, pricePanelTop + 78);
   context.font = `500 29px ${theme.bodyFont}`;
-  context.fillText("Consulte condições", 96, pricePanelTop + 132);
+  context.fillText(
+    input.conditionText?.trim() || "Consulte condições",
+    96,
+    pricePanelTop + 132
+  );
 
   const footerTop = 1740;
   context.fillStyle = "#101010";
@@ -390,14 +460,80 @@ export async function generateProductShareImage(
     footerTop + 126
   );
 
-  context.fillStyle = theme.mutedText;
-  context.font = `600 24px ${theme.bodyFont}`;
-  context.textAlign = "right";
-  context.fillText("SCANNERTEC.COM", 1016, footerTop + 110);
+  const websiteText =
+    input.websiteText === undefined
+      ? "SCANNERTEC.COM"
+      : input.websiteText.trim();
+
+  if (websiteText) {
+    context.fillStyle = theme.mutedText;
+    context.font = `600 24px ${theme.bodyFont}`;
+    context.textAlign = "right";
+    context.fillText(websiteText, 1016, footerTop + 110);
+  }
 
   return {
     blob: await canvasToBlob(canvas),
-    filename: shareFilename(input.slug),
-    usedProductImage: Boolean(productImage)
+    filename: shareFilename(input.filenameHint),
+    usedSourceImage: Boolean(productImage)
   };
+}
+
+export function downloadShareImage(image: GeneratedShareImage) {
+  const objectUrl = URL.createObjectURL(image.blob);
+  const anchor = document.createElement("a");
+
+  anchor.href = objectUrl;
+  anchor.download = image.filename;
+  anchor.hidden = true;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+function isShareCancelled(error: unknown) {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
+export async function shareOrDownloadImage(
+  image: GeneratedShareImage,
+  options: ShareDeliveryOptions
+): Promise<ShareDeliveryResult> {
+  const file = new File([image.blob], image.filename, {
+    type: "image/png"
+  });
+  const shareNavigator = navigator as Navigator & {
+    canShare?: (data?: ShareData) => boolean;
+    share?: (data?: ShareData) => Promise<void>;
+    userAgentData?: { mobile: boolean };
+  };
+  const isIpadOs =
+    /Macintosh/i.test(navigator.userAgent) &&
+    navigator.maxTouchPoints > 1;
+  const prefersNativeShare =
+    shareNavigator.userAgentData?.mobile ??
+    (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || isIpadOs);
+  const canShareFile = Boolean(
+    prefersNativeShare &&
+      typeof shareNavigator.share === "function" &&
+      typeof shareNavigator.canShare === "function" &&
+      shareNavigator.canShare({ files: [file] })
+  );
+
+  if (canShareFile) {
+    try {
+      await shareNavigator.share?.({
+        files: [file],
+        text: options.text,
+        title: options.title
+      });
+      return "shared";
+    } catch (error) {
+      if (isShareCancelled(error)) return "cancelled";
+    }
+  }
+
+  downloadShareImage(image);
+  return "downloaded";
 }
