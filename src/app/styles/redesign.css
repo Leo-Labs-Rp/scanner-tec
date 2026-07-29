@@ -1244,11 +1244,6 @@
     justify-content: flex-end;
   }
 
-  .storefront-home .header-actions > .header-action,
-  .catalog-page .header-actions > .header-action {
-    display: none;
-  }
-
   .storefront-home .header-action-label,
   .catalog-page .header-action-label {
     display: none;
@@ -1256,7 +1251,7 @@
 
   .storefront-home .menu-toggle,
   .catalog-page .menu-toggle {
-    display: inline-flex;
+    display: none;
   }
 
   .storefront-home .category-nav,
