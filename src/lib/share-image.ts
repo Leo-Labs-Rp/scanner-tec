@@ -1,8 +1,23 @@
 import { formatCurrency } from "@/lib/format";
 
-const storyWidth = 1080;
-const storyHeight = 1920;
 const defaultLogoUrl = "/assets/scannertec-logo-transparent.png";
+
+export const artworkFormatOptions = [
+  {
+    height: 1920,
+    label: "Stories / Reels",
+    shortLabel: "Stories",
+    value: "story",
+    width: 1080
+  },
+  {
+    height: 1350,
+    label: "Post 4:5",
+    shortLabel: "Post",
+    value: "post",
+    width: 1080
+  }
+] as const;
 
 export const promotionalBadgeOptions = [
   "",
@@ -12,14 +27,51 @@ export const promotionalBadgeOptions = [
   "Condição Especial"
 ] as const;
 
+export const promotionalCallToActionOptions = [
+  "",
+  "Fale no WhatsApp",
+  "Consulte condições",
+  "Peça seu orçamento"
+] as const;
+
+export const artworkImageFitOptions = [
+  {
+    label: "Conter",
+    value: "contain"
+  },
+  {
+    label: "Preencher",
+    value: "cover"
+  },
+  {
+    label: "Ajustar",
+    value: "manual"
+  }
+] as const;
+
+export type ArtworkFormat = (typeof artworkFormatOptions)[number]["value"];
+export type ArtworkImageFit = (typeof artworkImageFitOptions)[number]["value"];
+export type ArtworkImageTransform = {
+  positionX: number;
+  positionY: number;
+  zoom: number;
+};
 export type PromotionalBadge = (typeof promotionalBadgeOptions)[number];
+export type PromotionalCallToAction =
+  (typeof promotionalCallToActionOptions)[number];
 
 export type ShareArtworkInput = {
+  callToAction?: PromotionalCallToAction;
   conditionText?: string;
+  filenameSuffix?: string;
   filenameHint: string;
+  format?: ArtworkFormat;
+  imageFit?: ArtworkImageFit;
+  imageTransform?: Partial<ArtworkImageTransform>;
   imageUrl: string;
   price: number | null;
   promotionalBadge?: PromotionalBadge;
+  protectReelsSafeArea?: boolean;
   supportingText?: string;
   title: string;
   websiteText?: string;
@@ -29,7 +81,10 @@ export type ShareArtworkInput = {
 export type GeneratedShareImage = {
   blob: Blob;
   filename: string;
+  format: ArtworkFormat;
+  height: number;
   usedSourceImage: boolean;
+  width: number;
 };
 
 export type ShareDeliveryResult = "cancelled" | "downloaded" | "shared";
@@ -48,6 +103,137 @@ type StoryTheme = {
   panel: string;
   primaryText: string;
   secondaryText: string;
+};
+
+type ArtworkLayout = {
+  accentLineY: number;
+  badgeRight: number;
+  badgeY: number;
+  canvasHeight: number;
+  canvasWidth: number;
+  categoryY: number;
+  footerLabelOffset: number;
+  footerPhoneOffset: number;
+  footerTop: number;
+  footerWebsiteOffset: number;
+  imageArea: Rect;
+  logoArea: Rect;
+  panel: Rect;
+  placeholder: Rect;
+  pricePanelHeight: number;
+  pricePanelMinimumY: number;
+  pricePanelWidth: number;
+  priceTextOffset: number;
+  priceTextSize: number;
+  callToActionOffset: number;
+  title: {
+    maxFontSize: number;
+    maxLines: number;
+    maxWidth: number;
+    minFontSize: number;
+    y: number;
+  };
+  websiteRight: number;
+};
+
+type Rect = {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+};
+
+const legacyStoryLayout: ArtworkLayout = {
+  accentLineY: 324,
+  badgeRight: 980,
+  badgeY: 398,
+  canvasHeight: 1920,
+  canvasWidth: 1080,
+  categoryY: 1252,
+  callToActionOffset: 132,
+  footerLabelOffset: 70,
+  footerPhoneOffset: 126,
+  footerTop: 1740,
+  footerWebsiteOffset: 110,
+  imageArea: { height: 712, width: 844, x: 118, y: 424 },
+  logoArea: { height: 250, width: 780, x: 150, y: 42 },
+  panel: { height: 820, width: 952, x: 64, y: 370 },
+  placeholder: { height: 772, width: 904, x: 88, y: 394 },
+  pricePanelHeight: 182,
+  pricePanelMinimumY: 1445,
+  pricePanelWidth: 952,
+  priceTextOffset: 78,
+  priceTextSize: 66,
+  title: {
+    maxFontSize: 68,
+    maxLines: 3,
+    maxWidth: 952,
+    minFontSize: 52,
+    y: 1328
+  },
+  websiteRight: 1016
+};
+
+const safeStoryLayout: ArtworkLayout = {
+  accentLineY: 354,
+  badgeRight: 940,
+  badgeY: 407,
+  canvasHeight: 1920,
+  canvasWidth: 1080,
+  categoryY: 1124,
+  callToActionOffset: 118,
+  footerLabelOffset: 55,
+  footerPhoneOffset: 100,
+  footerTop: 1570,
+  footerWebsiteOffset: 84,
+  imageArea: { height: 602, width: 844, x: 118, y: 434 },
+  logoArea: { height: 190, width: 700, x: 190, y: 148 },
+  panel: { height: 690, width: 952, x: 64, y: 390 },
+  placeholder: { height: 642, width: 904, x: 88, y: 414 },
+  pricePanelHeight: 158,
+  pricePanelMinimumY: 1398,
+  pricePanelWidth: 876,
+  priceTextOffset: 64,
+  priceTextSize: 60,
+  title: {
+    maxFontSize: 64,
+    maxLines: 3,
+    maxWidth: 876,
+    minFontSize: 48,
+    y: 1194
+  },
+  websiteRight: 930
+};
+
+const postLayout: ArtworkLayout = {
+  accentLineY: 198,
+  badgeRight: 980,
+  badgeY: 240,
+  canvasHeight: 1350,
+  canvasWidth: 1080,
+  categoryY: 780,
+  callToActionOffset: 108,
+  footerLabelOffset: 56,
+  footerPhoneOffset: 103,
+  footerTop: 1176,
+  footerWebsiteOffset: 90,
+  imageArea: { height: 434, width: 844, x: 118, y: 262 },
+  logoArea: { height: 160, width: 600, x: 240, y: 18 },
+  panel: { height: 510, width: 952, x: 64, y: 224 },
+  placeholder: { height: 462, width: 904, x: 88, y: 248 },
+  pricePanelHeight: 144,
+  pricePanelMinimumY: 1002,
+  pricePanelWidth: 952,
+  priceTextOffset: 60,
+  priceTextSize: 58,
+  title: {
+    maxFontSize: 56,
+    maxLines: 3,
+    maxWidth: 952,
+    minFontSize: 40,
+    y: 838
+  },
+  websiteRight: 1016
 };
 
 function cssToken(styles: CSSStyleDeclaration, name: string, fallback: string) {
@@ -123,6 +309,51 @@ function drawImageContained(
   context.drawImage(image, rect.x, rect.y, rect.width, rect.height);
 }
 
+function clamp(value: number, minimum: number, maximum: number) {
+  return Math.min(maximum, Math.max(minimum, value));
+}
+
+function renderedImageRect(
+  image: HTMLImageElement,
+  area: Rect,
+  fit: ArtworkImageFit,
+  transform: Partial<ArtworkImageTransform> = {}
+) {
+  if (fit === "contain") {
+    return containedImageRect(
+      image,
+      area.x,
+      area.y,
+      area.width,
+      area.height
+    );
+  }
+
+  const baseScale = Math.max(
+    area.width / image.naturalWidth,
+    area.height / image.naturalHeight
+  );
+  const zoom =
+    fit === "manual" ? clamp(transform.zoom ?? 1, 1, 2.5) : 1;
+  const renderedWidth = image.naturalWidth * baseScale * zoom;
+  const renderedHeight = image.naturalHeight * baseScale * zoom;
+  const horizontalAnchor =
+    fit === "manual"
+      ? (clamp(transform.positionX ?? 0, -100, 100) + 100) / 200
+      : 0.5;
+  const verticalAnchor =
+    fit === "manual"
+      ? (clamp(transform.positionY ?? 0, -100, 100) + 100) / 200
+      : 0.5;
+
+  return {
+    height: renderedHeight,
+    width: renderedWidth,
+    x: area.x - (renderedWidth - area.width) * horizontalAnchor,
+    y: area.y - (renderedHeight - area.height) * verticalAnchor
+  };
+}
+
 function loadCanvasImage(source: string, timeoutMs = 12000) {
   return new Promise<HTMLImageElement | null>((resolve) => {
     if (!source) {
@@ -194,27 +425,34 @@ function fitProductTitle(
   context: CanvasRenderingContext2D,
   text: string,
   fontFamily: string,
-  maxWidth: number
+  options: ArtworkLayout["title"]
 ) {
-  for (let fontSize = 68; fontSize >= 52; fontSize -= 2) {
+  for (
+    let fontSize = options.maxFontSize;
+    fontSize >= options.minFontSize;
+    fontSize -= 2
+  ) {
     context.font = `700 ${fontSize}px ${fontFamily}`;
-    const lines = wrapText(context, text, maxWidth);
+    const lines = wrapText(context, text, options.maxWidth);
 
-    if (lines.length <= 3) {
+    if (lines.length <= options.maxLines) {
       return { fontSize, lines };
     }
   }
 
-  const fontSize = 52;
+  const fontSize = options.minFontSize;
   context.font = `700 ${fontSize}px ${fontFamily}`;
-  const lines = wrapText(context, text, maxWidth);
-  const visibleLines = lines.slice(0, 3);
+  const lines = wrapText(context, text, options.maxWidth);
+  const visibleLines = lines.slice(0, options.maxLines);
 
-  if (lines.length > 3) {
-    visibleLines[2] = truncateLine(
+  if (lines.length > options.maxLines) {
+    const finalLineIndex = options.maxLines - 1;
+    visibleLines[finalLineIndex] = truncateLine(
       context,
-      `${visibleLines[2]} ${lines.slice(3).join(" ")}`,
-      maxWidth
+      `${visibleLines[finalLineIndex]} ${lines
+        .slice(options.maxLines)
+        .join(" ")}`,
+      options.maxWidth
     );
   }
 
@@ -253,7 +491,8 @@ function drawProductPlaceholder(
 function drawPromotionalBadge(
   context: CanvasRenderingContext2D,
   theme: StoryTheme,
-  label: PromotionalBadge
+  label: PromotionalBadge,
+  layout: ArtworkLayout
 ) {
   if (!label) return;
 
@@ -262,8 +501,8 @@ function drawPromotionalBadge(
   context.font = `700 30px ${theme.headingFont}`;
   const width = Math.min(420, Math.max(260, context.measureText(text).width + 76));
   const height = 78;
-  const x = 980 - width;
-  const y = 398;
+  const x = layout.badgeRight - width;
+  const y = layout.badgeY;
 
   context.shadowColor = "rgba(0, 0, 0, 0.42)";
   context.shadowBlur = 22;
@@ -283,6 +522,79 @@ function drawPromotionalBadge(
   context.restore();
 }
 
+function drawProductImage(
+  context: CanvasRenderingContext2D,
+  theme: StoryTheme,
+  image: HTMLImageElement,
+  layout: ArtworkLayout,
+  fit: ArtworkImageFit,
+  transform?: Partial<ArtworkImageTransform>
+) {
+  const imageRect = renderedImageRect(
+    image,
+    layout.imageArea,
+    fit,
+    transform
+  );
+  const imageFramePadding = 22;
+  const imageFrame =
+    fit === "contain"
+      ? {
+          height: imageRect.height + imageFramePadding * 2,
+          width: imageRect.width + imageFramePadding * 2,
+          x: imageRect.x - imageFramePadding,
+          y: imageRect.y - imageFramePadding
+        }
+      : {
+          height: layout.imageArea.height + imageFramePadding * 2,
+          width: layout.imageArea.width + imageFramePadding * 2,
+          x: layout.imageArea.x - imageFramePadding,
+          y: layout.imageArea.y - imageFramePadding
+        };
+
+  roundedRect(
+    context,
+    imageFrame.x,
+    imageFrame.y,
+    imageFrame.width,
+    imageFrame.height
+  );
+  context.fillStyle = theme.background;
+  context.fill();
+  context.strokeStyle = "#333333";
+  context.lineWidth = 2;
+  context.stroke();
+
+  context.save();
+  if (fit === "contain") {
+    roundedRect(
+      context,
+      imageFrame.x,
+      imageFrame.y,
+      imageFrame.width,
+      imageFrame.height
+    );
+  } else {
+    roundedRect(
+      context,
+      layout.imageArea.x,
+      layout.imageArea.y,
+      layout.imageArea.width,
+      layout.imageArea.height,
+      4
+    );
+  }
+  context.clip();
+  context.drawImage(
+    image,
+    imageRect.x,
+    imageRect.y,
+    imageRect.width,
+    imageRect.height
+  );
+  context.restore();
+}
+
 function canvasToBlob(canvas: HTMLCanvasElement) {
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
@@ -295,7 +607,7 @@ function canvasToBlob(canvas: HTMLCanvasElement) {
   });
 }
 
-function shareFilename(filenameHint: string) {
+function shareFilename(filenameHint: string, suffix?: string) {
   const safeSlug = filenameHint
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -303,12 +615,36 @@ function shareFilename(filenameHint: string) {
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-+|-+$/g, "") || "produto";
 
-  return `scannertec-${safeSlug}.png`;
+  const safeSuffix = suffix
+    ?.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return `scannertec-${safeSlug}${safeSuffix ? `-${safeSuffix}` : ""}.png`;
+}
+
+export function getArtworkDimensions(format: ArtworkFormat) {
+  const option = artworkFormatOptions.find((item) => item.value === format);
+
+  return {
+    height: option?.height ?? legacyStoryLayout.canvasHeight,
+    width: option?.width ?? legacyStoryLayout.canvasWidth
+  };
+}
+
+function artworkLayout(input: ShareArtworkInput) {
+  if (input.format === "post") return postLayout;
+  if (input.protectReelsSafeArea) return safeStoryLayout;
+  return legacyStoryLayout;
 }
 
 export async function generateShareImage(
   input: ShareArtworkInput
 ): Promise<GeneratedShareImage> {
+  const format = input.format ?? "story";
+  const layout = artworkLayout(input);
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
 
@@ -316,8 +652,8 @@ export async function generateShareImage(
     throw new Error("Canvas não está disponível neste navegador.");
   }
 
-  canvas.width = storyWidth;
-  canvas.height = storyHeight;
+  canvas.width = layout.canvasWidth;
+  canvas.height = layout.canvasHeight;
 
   const theme = storyTheme();
   await document.fonts?.ready;
@@ -328,22 +664,39 @@ export async function generateShareImage(
   ]);
 
   context.fillStyle = theme.background;
-  context.fillRect(0, 0, storyWidth, storyHeight);
+  context.fillRect(0, 0, layout.canvasWidth, layout.canvasHeight);
 
   if (logo) {
-    drawImageContained(context, logo, 150, 42, 780, 250);
+    drawImageContained(
+      context,
+      logo,
+      layout.logoArea.x,
+      layout.logoArea.y,
+      layout.logoArea.width,
+      layout.logoArea.height
+    );
   } else {
     context.fillStyle = theme.primaryText;
-    context.font = `700 92px ${theme.headingFont}`;
+    context.font = `700 ${format === "post" ? 72 : 92}px ${theme.headingFont}`;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillText("ScannerTec", storyWidth / 2, 165);
+    context.fillText(
+      "ScannerTec",
+      layout.canvasWidth / 2,
+      layout.logoArea.y + layout.logoArea.height / 2
+    );
   }
 
   context.fillStyle = theme.accent;
-  context.fillRect(64, 324, 952, 8);
+  context.fillRect(64, layout.accentLineY, layout.canvasWidth - 128, 8);
 
-  roundedRect(context, 64, 370, 952, 820);
+  roundedRect(
+    context,
+    layout.panel.x,
+    layout.panel.y,
+    layout.panel.width,
+    layout.panel.height
+  );
   context.fillStyle = theme.panel;
   context.fill();
   context.strokeStyle = "#333333";
@@ -351,113 +704,126 @@ export async function generateShareImage(
   context.stroke();
 
   if (productImage) {
-    const imageRect = containedImageRect(productImage, 118, 424, 844, 712);
-    const imageFramePadding = 22;
-    const imageFrame = {
-      height: imageRect.height + imageFramePadding * 2,
-      width: imageRect.width + imageFramePadding * 2,
-      x: imageRect.x - imageFramePadding,
-      y: imageRect.y - imageFramePadding
-    };
-
-    roundedRect(
+    drawProductImage(
       context,
-      imageFrame.x,
-      imageFrame.y,
-      imageFrame.width,
-      imageFrame.height
-    );
-    context.fillStyle = theme.background;
-    context.fill();
-    context.strokeStyle = "#333333";
-    context.lineWidth = 2;
-    context.stroke();
-
-    context.save();
-    roundedRect(
-      context,
-      imageFrame.x,
-      imageFrame.y,
-      imageFrame.width,
-      imageFrame.height
-    );
-    context.clip();
-    context.drawImage(
+      theme,
       productImage,
-      imageRect.x,
-      imageRect.y,
-      imageRect.width,
-      imageRect.height
+      layout,
+      input.imageFit ?? "contain",
+      input.imageTransform
     );
-    context.restore();
   } else {
-    drawProductPlaceholder(context, theme, 88, 394, 904, 772);
+    drawProductPlaceholder(
+      context,
+      theme,
+      layout.placeholder.x,
+      layout.placeholder.y,
+      layout.placeholder.width,
+      layout.placeholder.height
+    );
   }
 
-  drawPromotionalBadge(context, theme, input.promotionalBadge || "");
+  drawPromotionalBadge(
+    context,
+    theme,
+    input.promotionalBadge || "",
+    layout
+  );
 
   context.fillStyle = theme.accent;
   context.font = `700 25px ${theme.headingFont}`;
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
-  context.fillText("EQUIPAMENTOS AUTOMOTIVOS", 64, 1252);
+  context.fillText("EQUIPAMENTOS AUTOMOTIVOS", 64, layout.categoryY);
 
-  const title = fitProductTitle(
-    context,
-    input.title,
-    theme.headingFont,
-    952
-  );
-  const titleLineHeight = title.fontSize * 1.08;
+  const title = fitProductTitle(context, input.title, theme.headingFont, layout.title);
+  const titleLineHeight = title.fontSize * (format === "post" ? 1.04 : 1.08);
   context.fillStyle = theme.primaryText;
   context.font = `700 ${title.fontSize}px ${theme.headingFont}`;
   title.lines.forEach((line, index) => {
-    context.fillText(line, 64, 1328 + index * titleLineHeight);
+    context.fillText(line, 64, layout.title.y + index * titleLineHeight);
   });
 
   const titleBottom =
-    1328 + Math.max(0, title.lines.length - 1) * titleLineHeight;
+    layout.title.y + Math.max(0, title.lines.length - 1) * titleLineHeight;
   const supportingText = input.supportingText?.replace(/\s+/g, " ").trim() || "";
   let contentBottom = titleBottom;
 
   if (supportingText) {
     context.fillStyle = theme.mutedText;
-    context.font = `600 28px ${theme.bodyFont}`;
-    context.fillText(supportingText, 64, titleBottom + 42);
-    contentBottom = titleBottom + 42;
+    context.font = `600 ${format === "post" ? 25 : 28}px ${theme.bodyFont}`;
+    const supportingTextY = titleBottom + (format === "post" ? 34 : 42);
+    context.fillText(supportingText, 64, supportingTextY);
+    contentBottom = supportingTextY;
   }
 
-  const pricePanelTop = Math.max(1445, contentBottom + 42);
+  const desiredPricePanelTop = Math.max(
+    layout.pricePanelMinimumY,
+    contentBottom + (format === "post" ? 28 : 36)
+  );
+  const pricePanelTop = Math.min(
+    desiredPricePanelTop,
+    layout.footerTop - layout.pricePanelHeight - 24
+  );
 
-  roundedRect(context, 64, pricePanelTop, 952, 182);
+  roundedRect(
+    context,
+    64,
+    pricePanelTop,
+    layout.pricePanelWidth,
+    layout.pricePanelHeight
+  );
   context.fillStyle = theme.accent;
   context.fill();
 
+  const callToAction =
+    input.callToAction === undefined
+      ? input.conditionText?.trim() || "Consulte condições"
+      : input.callToAction.trim();
+
   context.fillStyle = theme.primaryText;
-  context.font = `700 66px ${theme.headingFont}`;
-  context.fillText(formatCurrency(input.price), 96, pricePanelTop + 78);
-  context.font = `500 29px ${theme.bodyFont}`;
+  context.font = `700 ${layout.priceTextSize}px ${theme.headingFont}`;
   context.fillText(
-    input.conditionText?.trim() || "Consulte condições",
+    formatCurrency(input.price),
     96,
-    pricePanelTop + 132
+    pricePanelTop +
+      (callToAction
+        ? layout.priceTextOffset
+        : Math.round(layout.pricePanelHeight / 2 + layout.priceTextSize / 3))
   );
 
-  const footerTop = 1740;
+  if (callToAction) {
+    context.font = `500 ${format === "post" ? 26 : 29}px ${theme.bodyFont}`;
+    context.fillText(
+      callToAction,
+      96,
+      pricePanelTop + layout.callToActionOffset
+    );
+  }
+
   context.fillStyle = "#101010";
-  context.fillRect(0, footerTop, storyWidth, storyHeight - footerTop);
+  context.fillRect(
+    0,
+    layout.footerTop,
+    layout.canvasWidth,
+    layout.canvasHeight - layout.footerTop
+  );
   context.fillStyle = theme.accent;
-  context.fillRect(0, footerTop, storyWidth, 8);
+  context.fillRect(0, layout.footerTop, layout.canvasWidth, 8);
 
   context.fillStyle = theme.secondaryText;
-  context.font = `700 27px ${theme.headingFont}`;
-  context.fillText("FALE NO WHATSAPP", 64, footerTop + 70);
+  context.font = `700 ${format === "post" ? 24 : 27}px ${theme.headingFont}`;
+  context.fillText(
+    "FALE NO WHATSAPP",
+    64,
+    layout.footerTop + layout.footerLabelOffset
+  );
   context.fillStyle = theme.primaryText;
-  context.font = `700 43px ${theme.headingFont}`;
+  context.font = `700 ${format === "post" ? 38 : 43}px ${theme.headingFont}`;
   context.fillText(
     input.whatsappDisplayNumber || "WhatsApp ScannerTec",
     64,
-    footerTop + 126
+    layout.footerTop + layout.footerPhoneOffset
   );
 
   const websiteText =
@@ -467,15 +833,22 @@ export async function generateShareImage(
 
   if (websiteText) {
     context.fillStyle = theme.mutedText;
-    context.font = `600 24px ${theme.bodyFont}`;
+    context.font = `600 ${format === "post" ? 22 : 24}px ${theme.bodyFont}`;
     context.textAlign = "right";
-    context.fillText(websiteText, 1016, footerTop + 110);
+    context.fillText(
+      websiteText,
+      layout.websiteRight,
+      layout.footerTop + layout.footerWebsiteOffset
+    );
   }
 
   return {
     blob: await canvasToBlob(canvas),
-    filename: shareFilename(input.filenameHint),
-    usedSourceImage: Boolean(productImage)
+    filename: shareFilename(input.filenameHint, input.filenameSuffix),
+    format,
+    height: layout.canvasHeight,
+    usedSourceImage: Boolean(productImage),
+    width: layout.canvasWidth
   };
 }
 

@@ -47,7 +47,8 @@ MERCADO_PAGO_ACCESS_TOKEN=APP_USR_ou_TEST_token_aqui
 A ferramenta fica em `/ferramentas/gerador-de-artes`, fora da navegacao e do sitemap. Configure
 `PROMOTIONAL_ARTS_ACCESS_CODE` para liberar o acesso. A sessao e salva em cookie HTTP-only por
 30 dias; imagens selecionadas e artes geradas permanecem somente no navegador e nao sao enviadas
-ao Supabase.
+ao Supabase. O gerador exporta Stories/Reels em 1080x1920 e posts 4:5 em 1080x1350, de forma
+individual ou simultanea, com enquadramento, selo e chamada para acao configuraveis.
 
 ## Deploy na Vercel
 
