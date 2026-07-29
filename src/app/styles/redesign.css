@@ -1359,6 +1359,10 @@
     display: grid;
   }
 
+  .catalog-page .catalog-page-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .catalog-page .catalog-sidebar-close {
     display: grid;
   }
@@ -1567,9 +1571,22 @@
   .catalog-page .catalog-results-head {
     align-items: stretch;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .catalog-page .catalog-results-head > div:first-child {
+    min-width: 0;
+  }
+
+  .catalog-page .catalog-results-head strong,
+  .catalog-page .catalog-results-head span {
+    overflow-wrap: break-word;
+    word-break: normal;
   }
 
   .catalog-page .catalog-results-head-actions {
+    width: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
