@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: "ScannerTec | Scanners automotivos e equipamentos para oficina",
   description:
     "ScannerTec em São José do Rio Preto: scanners automotivos, máquinas, manômetros, equipamentos de diagnóstico e suporte técnico especializado.",
+  verification: {
+    google: "DbDNAY7UF8-LfxprHVMHA2bjj_Jd7avVACMQZoDA6XY"
+  },
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
     shortcut: ["/icon.svg"],
