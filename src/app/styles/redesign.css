@@ -1244,6 +1244,11 @@
     justify-content: flex-end;
   }
 
+  .storefront-home .header-actions > .header-action,
+  .catalog-page .header-actions > .header-action {
+    display: none;
+  }
+
   .storefront-home .header-action-label,
   .catalog-page .header-action-label {
     display: none;
