@@ -1,0 +1,367 @@
+import { formatCurrency } from "@/lib/format";
+
+const storyWidth = 1080;
+const storyHeight = 1920;
+const defaultLogoUrl = "/assets/scannertec-logo-transparent.png";
+
+type ProductShareArtworkInput = {
+  imageUrl: string;
+  paymentCondition: string;
+  price: number | null;
+  productName: string;
+  slug: string;
+  whatsappDisplayNumber: string;
+};
+
+export type GeneratedProductShareImage = {
+  blob: Blob;
+  filename: string;
+  usedProductImage: boolean;
+};
+
+type StoryTheme = {
+  accent: string;
+  background: string;
+  bodyFont: string;
+  headingFont: string;
+  mutedText: string;
+  panel: string;
+  primaryText: string;
+  secondaryText: string;
+};
+
+function cssToken(styles: CSSStyleDeclaration, name: string, fallback: string) {
+  return styles.getPropertyValue(name).trim() || fallback;
+}
+
+function storyTheme(): StoryTheme {
+  const styles = getComputedStyle(document.documentElement);
+
+  return {
+    accent: cssToken(styles, "--accent", "#e2231a"),
+    background: cssToken(styles, "--bg-page", "#141414"),
+    bodyFont: cssToken(styles, "--font-body", '"Inter", Arial, Helvetica, sans-serif'),
+    headingFont: cssToken(styles, "--font-heading", '"Oswald", "Arial Narrow", Arial, sans-serif'),
+    mutedText: cssToken(styles, "--text-muted", "#999999"),
+    panel: cssToken(styles, "--bg-panel", "#1a1a1a"),
+    primaryText: cssToken(styles, "--text-primary", "#ffffff"),
+    secondaryText: cssToken(styles, "--text-secondary", "#eaeaea")
+  };
+}
+
+function roundedRect(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius = 8
+) {
+  const safeRadius = Math.min(radius, width / 2, height / 2);
+
+  context.beginPath();
+  context.moveTo(x + safeRadius, y);
+  context.lineTo(x + width - safeRadius, y);
+  context.quadraticCurveTo(x + width, y, x + width, y + safeRadius);
+  context.lineTo(x + width, y + height - safeRadius);
+  context.quadraticCurveTo(x + width, y + height, x + width - safeRadius, y + height);
+  context.lineTo(x + safeRadius, y + height);
+  context.quadraticCurveTo(x, y + height, x, y + height - safeRadius);
+  context.lineTo(x, y + safeRadius);
+  context.quadraticCurveTo(x, y, x + safeRadius, y);
+  context.closePath();
+}
+
+function drawImageContained(
+  context: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+) {
+  const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+  const renderedWidth = image.naturalWidth * scale;
+  const renderedHeight = image.naturalHeight * scale;
+
+  context.drawImage(
+    image,
+    x + (width - renderedWidth) / 2,
+    y + (height - renderedHeight) / 2,
+    renderedWidth,
+    renderedHeight
+  );
+}
+
+function loadCanvasImage(source: string, timeoutMs = 12000) {
+  return new Promise<HTMLImageElement | null>((resolve) => {
+    if (!source) {
+      resolve(null);
+      return;
+    }
+
+    const image = new Image();
+    let settled = false;
+    const finish = (result: HTMLImageElement | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      resolve(result);
+    };
+    const timeout = window.setTimeout(() => finish(null), timeoutMs);
+
+    image.crossOrigin = "anonymous";
+    image.decoding = "async";
+    image.onload = () => finish(image);
+    image.onerror = () => finish(null);
+    image.src = source;
+  });
+}
+
+function wrapText(
+  context: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+) {
+  const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+
+  words.forEach((word) => {
+    const candidate = line ? `${line} ${word}` : word;
+
+    if (line && context.measureText(candidate).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  });
+
+  if (line) lines.push(line);
+  return lines;
+}
+
+function truncateLine(
+  context: CanvasRenderingContext2D,
+  line: string,
+  maxWidth: number
+) {
+  const ellipsis = "...";
+  let truncated = line.trim();
+
+  while (
+    truncated.length > 1 &&
+    context.measureText(`${truncated}${ellipsis}`).width > maxWidth
+  ) {
+    truncated = truncated.slice(0, -1).trimEnd();
+  }
+
+  return `${truncated}${ellipsis}`;
+}
+
+function fitProductTitle(
+  context: CanvasRenderingContext2D,
+  text: string,
+  fontFamily: string,
+  maxWidth: number
+) {
+  for (let fontSize = 68; fontSize >= 52; fontSize -= 2) {
+    context.font = `700 ${fontSize}px ${fontFamily}`;
+    const lines = wrapText(context, text, maxWidth);
+
+    if (lines.length <= 3) {
+      return { fontSize, lines };
+    }
+  }
+
+  const fontSize = 52;
+  context.font = `700 ${fontSize}px ${fontFamily}`;
+  const lines = wrapText(context, text, maxWidth);
+  const visibleLines = lines.slice(0, 3);
+
+  if (lines.length > 3) {
+    visibleLines[2] = truncateLine(
+      context,
+      `${visibleLines[2]} ${lines.slice(3).join(" ")}`,
+      maxWidth
+    );
+  }
+
+  return { fontSize, lines: visibleLines };
+}
+
+function drawProductPlaceholder(
+  context: CanvasRenderingContext2D,
+  theme: StoryTheme,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+) {
+  context.save();
+  context.strokeStyle = theme.accent;
+  context.lineWidth = 6;
+  context.beginPath();
+  context.arc(x + width / 2, y + height / 2 - 38, 92, 0, Math.PI * 2);
+  context.stroke();
+  context.fillStyle = theme.primaryText;
+  context.font = `700 72px ${theme.headingFont}`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText("ST", x + width / 2, y + height / 2 - 38);
+  context.fillStyle = theme.mutedText;
+  context.font = `600 28px ${theme.bodyFont}`;
+  context.fillText(
+    "Imagem do produto indisponível",
+    x + width / 2,
+    y + height / 2 + 108
+  );
+  context.restore();
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement) {
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) {
+        resolve(blob);
+      } else {
+        reject(new Error("Não foi possível exportar a imagem de compartilhamento."));
+      }
+    }, "image/png");
+  });
+}
+
+function shareFilename(slug: string) {
+  const safeSlug = slug
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "produto";
+
+  return `scannertec-${safeSlug}.png`;
+}
+
+export async function generateProductShareImage(
+  input: ProductShareArtworkInput
+): Promise<GeneratedProductShareImage> {
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+
+  if (!context) {
+    throw new Error("Canvas não está disponível neste navegador.");
+  }
+
+  canvas.width = storyWidth;
+  canvas.height = storyHeight;
+
+  const theme = storyTheme();
+  await document.fonts?.ready;
+
+  const [logo, productImage] = await Promise.all([
+    loadCanvasImage(defaultLogoUrl),
+    loadCanvasImage(input.imageUrl)
+  ]);
+
+  context.fillStyle = theme.background;
+  context.fillRect(0, 0, storyWidth, storyHeight);
+
+  if (logo) {
+    drawImageContained(context, logo, 150, 42, 780, 250);
+  } else {
+    context.fillStyle = theme.primaryText;
+    context.font = `700 92px ${theme.headingFont}`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText("ScannerTec", storyWidth / 2, 165);
+  }
+
+  context.fillStyle = theme.accent;
+  context.fillRect(64, 324, 952, 8);
+
+  roundedRect(context, 64, 370, 952, 820);
+  context.fillStyle = theme.panel;
+  context.fill();
+  context.strokeStyle = "#333333";
+  context.lineWidth = 2;
+  context.stroke();
+
+  if (productImage) {
+    context.save();
+    roundedRect(context, 88, 394, 904, 772);
+    context.clip();
+    drawImageContained(context, productImage, 118, 424, 844, 712);
+    context.restore();
+  } else {
+    drawProductPlaceholder(context, theme, 88, 394, 904, 772);
+  }
+
+  context.fillStyle = theme.accent;
+  context.font = `700 25px ${theme.headingFont}`;
+  context.textAlign = "left";
+  context.textBaseline = "alphabetic";
+  context.fillText("EQUIPAMENTOS AUTOMOTIVOS", 64, 1252);
+
+  const title = fitProductTitle(
+    context,
+    input.productName,
+    theme.headingFont,
+    952
+  );
+  const titleLineHeight = title.fontSize * 1.08;
+  context.fillStyle = theme.primaryText;
+  context.font = `700 ${title.fontSize}px ${theme.headingFont}`;
+  title.lines.forEach((line, index) => {
+    context.fillText(line, 64, 1328 + index * titleLineHeight);
+  });
+
+  const titleBottom =
+    1328 + Math.max(0, title.lines.length - 1) * titleLineHeight;
+  const pricePanelTop = Math.max(1445, titleBottom + 42);
+
+  roundedRect(context, 64, pricePanelTop, 952, 182);
+  context.fillStyle = theme.accent;
+  context.fill();
+
+  context.fillStyle = theme.primaryText;
+  context.font = `700 66px ${theme.headingFont}`;
+  context.fillText(formatCurrency(input.price), 96, pricePanelTop + 78);
+  context.font = `500 29px ${theme.bodyFont}`;
+  const paymentCondition = input.paymentCondition || "Consulte condições";
+  context.fillText(
+    context.measureText(paymentCondition).width <= 888
+      ? paymentCondition
+      : truncateLine(context, paymentCondition, 888),
+    96,
+    pricePanelTop + 132
+  );
+
+  const footerTop = 1740;
+  context.fillStyle = "#101010";
+  context.fillRect(0, footerTop, storyWidth, storyHeight - footerTop);
+  context.fillStyle = theme.accent;
+  context.fillRect(0, footerTop, storyWidth, 8);
+
+  context.fillStyle = theme.secondaryText;
+  context.font = `700 27px ${theme.headingFont}`;
+  context.fillText("FALE NO WHATSAPP", 64, footerTop + 70);
+  context.fillStyle = theme.primaryText;
+  context.font = `700 43px ${theme.headingFont}`;
+  context.fillText(
+    input.whatsappDisplayNumber || "WhatsApp ScannerTec",
+    64,
+    footerTop + 126
+  );
+
+  context.fillStyle = theme.mutedText;
+  context.font = `600 24px ${theme.bodyFont}`;
+  context.textAlign = "right";
+  context.fillText("SCANNERTEC.COM", 1016, footerTop + 110);
+
+  return {
+    blob: await canvasToBlob(canvas),
+    filename: shareFilename(input.slug),
+    usedProductImage: Boolean(productImage)
+  };
+}

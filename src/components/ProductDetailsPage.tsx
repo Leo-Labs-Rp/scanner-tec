@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import CommercialFooter from "@/components/CommercialFooter";
 import CommercialOverlays from "@/components/CommercialOverlays";
 import ProductCard from "@/components/ProductCard";
+import ProductShareButton from "@/components/ProductShareButton";
 import { YoutubeIcon } from "@/components/SiteIcons";
 import StoreHeader from "@/components/StoreHeader";
 import { useCommercialShell } from "@/hooks/useCommercialShell";
@@ -296,7 +297,7 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
                 Adicionar à lista de orçamento
               </button>
 
-              <div className={`product-page-actions-grid ${productYoutubeUrl ? "has-video" : ""}`}>
+              <div className={`product-page-actions-grid with-share ${productYoutubeUrl ? "has-video" : ""}`}>
                 <a
                   className="btn btn-secondary product-page-action-secondary"
                   href={whatsappUrl(buildProductFloatingMessage(product))}
@@ -306,6 +307,16 @@ export default function ProductDetailsPage({ product, relatedProducts }: Props) 
                   <MessageCircle className="fa-brands fa-whatsapp" aria-hidden="true" focusable="false" />
                   {whatsappCtaLabel()}
                 </a>
+
+                <ProductShareButton
+                  imageUrl={selectedImage}
+                  paymentCondition={priceOrCondition}
+                  price={product.price}
+                  productName={productName}
+                  slug={product.slug}
+                  whatsappDisplayNumber={whatsappDisplayNumber}
+                  whatsappHref={whatsappUrl(buildProductFloatingMessage(product))}
+                />
 
                 {productYoutubeUrl ? (
                   <a
