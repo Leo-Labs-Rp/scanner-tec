@@ -17,7 +17,8 @@ import {
   getProductDisplayName,
   getProductImageAlt,
   getProductPriceOrCondition,
-  isDescriptionDuplicated
+  isDescriptionDuplicated,
+  normalizeComparableCopy
 } from "@/lib/product-content";
 import type { Product, ProductCategory } from "@/types/product";
 
@@ -40,8 +41,11 @@ export function buildCanonicalMetadata(pathname: string) {
   } satisfies Partial<Metadata>;
 }
 
-function shouldIndexProduct(product: Product) {
-  return !isDescriptionDuplicated(product.name, product.description);
+export function isProductIndexable(product: Product) {
+  if (!isDescriptionDuplicated(product.name, product.description)) return true;
+
+  const summary = getProductCommercialSummary(product);
+  return !isDescriptionDuplicated(product.name, summary) && normalizeComparableCopy(summary).length >= 80;
 }
 
 export function buildBreadcrumbSchema(items: BreadcrumbItem[]) {
@@ -238,7 +242,7 @@ export function buildProductMetadata(product: Product): Metadata {
   const title = `${getProductDisplayName(product)} | ScannerTec ${businessCity}`;
   const description = getProductCommercialSummary(product);
   const image = product.imageUrl.startsWith("http") ? product.imageUrl : absoluteUrl(product.imageUrl);
-  const shouldIndex = shouldIndexProduct(product);
+  const shouldIndex = isProductIndexable(product);
 
   return {
     title,

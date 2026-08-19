@@ -39,12 +39,30 @@ export function isDescriptionDuplicated(name?: string | null, description?: stri
   return normalizedName === normalizedDescription;
 }
 
+function compactProductSummary(value: string, maxLength = 180) {
+  const compact = sanitizeCopy(value).replace(/\s+/g, " ").trim();
+  if (compact.length <= maxLength) return compact;
+
+  const candidate = compact.slice(0, maxLength - 3);
+  const lastSpace = candidate.lastIndexOf(" ");
+  const trimmed = lastSpace >= Math.floor(maxLength * 0.7) ? candidate.slice(0, lastSpace) : candidate;
+  return `${trimmed}...`;
+}
+
 export function getProductDisplayName(product: Product) {
   return sanitizeCopy(product.fullName || product.name);
 }
 
 export function getProductCommercialSummary(product: Product) {
-  return sanitizeCopy(product.commercialSummary || product.description);
+  const preferredSummary = sanitizeCopy(product.commercialSummary || product.description);
+  if (!isDescriptionDuplicated(product.name, preferredSummary)) return preferredSummary;
+
+  const technicalDetail = sanitizeCopy(product.detail || "");
+  if (technicalDetail && !isDescriptionDuplicated(product.name, technicalDetail)) {
+    return compactProductSummary(technicalDetail);
+  }
+
+  return preferredSummary;
 }
 
 export function getProductApplications(product: Product) {

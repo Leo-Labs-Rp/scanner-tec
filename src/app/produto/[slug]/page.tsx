@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import ProductDetailsPage from "@/components/ProductDetailsPage";
 import { formatCategoryLabel } from "@/lib/catalog";
 import { getProductDisplayName } from "@/lib/product-content";
 import { buildBreadcrumbSchema, buildProductMetadata, buildProductSchema } from "@/lib/seo";
-import { getProductBySlug, listProducts } from "@/lib/supabase-products";
+import { getProductBySlug, listProducts, normalizeProductLookupSlug } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +35,10 @@ export default async function ProductPage({
 
   if (!product) {
     notFound();
+  }
+
+  if (normalizeProductLookupSlug(slug) !== product.slug) {
+    permanentRedirect(`/produto/${product.slug}`);
   }
 
   const products = await listProducts();

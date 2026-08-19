@@ -388,8 +388,12 @@ export async function listProducts(includeInactive = false): Promise<Product[]> 
   return (await listProductsWithSource(includeInactive)).products;
 }
 
+export function normalizeProductLookupSlug(slug: string) {
+  return slugify(sanitizeCopy(decodeURIComponent(slug)));
+}
+
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  const normalizedSlug = slugify(sanitizeCopy(decodeURIComponent(slug)));
+  const normalizedSlug = normalizeProductLookupSlug(slug);
   const canonicalSlug = canonicalProductSlugs[normalizedSlug] || normalizedSlug;
   const legacySlug = legacyProductSlugs[canonicalSlug] || canonicalSlug;
 

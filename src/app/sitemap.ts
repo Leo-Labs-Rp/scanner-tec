@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { productCategories } from "@/lib/catalog";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, isProductIndexable } from "@/lib/seo";
 import { listProducts } from "@/lib/supabase-products";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -29,9 +29,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8
   }));
 
-  const productRoutes: MetadataRoute.Sitemap = products.map((product) => ({
+  const productRoutes: MetadataRoute.Sitemap = products.filter(isProductIndexable).map((product) => ({
     url: absoluteUrl(`/produto/${product.slug}`),
-    lastModified: now,
+    lastModified: product.updatedAt || now,
     changeFrequency: "weekly",
     priority: product.featured ? 0.9 : 0.7
   }));
