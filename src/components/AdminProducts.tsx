@@ -911,13 +911,13 @@ export default function AdminProducts({
                     </span>
                   </div>
                   <span>
-                    {formatCategoryLabel(product.category)} Â· {product.brand || "ScannerTec"}
+                    {formatCategoryLabel(product.category)} · {product.brand || "ScannerTec"}
                   </span>
                   <small>
                     {product.price === null ? "Sob consulta" : formatCurrency(product.price)}
-                    {" Â· "}
+                    {" · "}
                     {product.featured ? "Destaque" : "Sem destaque"}
-                    {product.sku ? ` Â· SKU ${product.sku}` : ""}
+                    {product.sku ? ` · SKU ${product.sku}` : ""}
                   </small>
                 </div>
                 <div className="admin-item-actions">
@@ -1341,4 +1341,3 @@ export default function AdminProducts({
     </main>
   );
 }
-

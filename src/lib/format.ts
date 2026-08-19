@@ -26,9 +26,10 @@ export function repairMojibake(value?: string | null) {
   if (!value) return "";
 
   let current = value;
+  const encodedUtf8Sequence = /(?:Ã[\u0080-\u00bf]|Â[\u0080-\u00bf]|ï¿½)/;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (!/[ÃÂï¿½]/.test(current)) break;
+    if (!encodedUtf8Sequence.test(current)) break;
 
     const decoded = Buffer.from(current, "latin1").toString("utf8");
     if (!decoded || decoded === current) break;
